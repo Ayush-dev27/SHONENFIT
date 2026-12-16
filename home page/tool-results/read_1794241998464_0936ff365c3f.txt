@@ -1,0 +1,1237 @@
+     1→'use client';
+     2→
+     3→import { useEffect, useRef, useState } from 'react';
+     4→import gsap from 'gsap';
+     5→import { ScrollTrigger } from 'gsap/ScrollTrigger';
+     6→import Lenis from 'lenis';
+     7→import {
+     8→  Menu,
+     9→  ArrowRight,
+    10→  Play,
+    11→  BookOpen,
+    12→  Instagram,
+    13→  Youtube,
+    14→  Twitch,
+    15→  Github,
+    16→} from 'lucide-react';
+    17→
+    18→/* ============================================================
+    19→   DATA
+    20→   ============================================================ */
+    21→
+    22→type Part = { t: string; a?: boolean; s?: boolean };
+    23→
+    24→/* Pages 01-04 (hero, manifesto, JJK, Demon Slayer): bg images sit SHIFTED
+    25→   LEFT and tilted slightly counter-clockwise — a static composition that
+    26→   reads as motion. Hero gets the transform on a .tilt-rot wrapper (CSS
+    27→   kenBurns owns the img transform); the others get it directly on the img
+    28→   via GSAP, layered under the existing scroll parallax. */
+    29→const BG_TILT = { x: '-4%', rotation: -5, scale: 1.08 };
+    30→const TILTED_UNIVERSES = ['jjk', 'demonslayer'];
+    31→
+    32→const NAV_LINKS = [
+    33→  { href: '#jjk', label: 'Universes' },
+    34→  { href: '#toji', label: 'Training Arcs' },
+    35→  { href: '#ranking', label: 'Rank System' },
+    36→  { href: '#', label: 'Nutrition' },
+    37→];
+    38→
+    39→const SIDE_SECTIONS = [
+    40→  { id: 'hero', label: 'Awakening' },
+    41→  { id: 'manifesto', label: 'Manifesto' },
+    42→  { id: 'jjk', label: 'Jujutsu Kaisen' },
+    43→  { id: 'demonslayer', label: 'Demon Slayer' },
+    44→  { id: 'mha', label: 'My Hero Academia' },
+    45→  { id: 'toji', label: 'Toji Fushiguro' },
+    46→  { id: 'ranking', label: 'Rank System' },
+    47→  { id: 'cta', label: 'Begin Arc' },
+    48→];
+    49→
+    50→const MANIFESTO_LINES: Part[][] = [
+    51→  [{ t: "We don't sell " }, { t: 'workouts.', a: true }],
+    52→  [{ t: 'We rebuild ' }, { t: 'warriors.', a: true }],
+    53→  [{ t: 'Each universe', s: true }, { t: ' is a 12-week arc.' }],
+    54→  [{ t: 'Each arc is built from ' }, { t: 'canonical feats.', a: true }],
+    55→  [{ t: 'Train. Rank up. ' }, { t: 'Become.', a: true }],
+    56→];
+    57→
+    58→type Stat = { label: string; parts: Part[] };
+    59→type Card = { label: string; value: Part[]; desc: string };
+    60→type Universe = {
+    61→  id: string;
+    62→  tint: string;
+    63→  bg: string;
+    64→  alt: string;
+    65→  num: string;
+    66→  title: [Part, Part];
+    67→  tagline: string;
+    68→  desc: string;
+    69→  stats: Stat[];
+    70→  cards: Card[];
+    71→};
+    72→
+    73→const UNIVERSES: Universe[] = [
+    74→  {
+    75→    id: 'jjk',
+    76→    tint: 'radial-gradient(ellipse at 70% 30%, rgba(255, 42, 81, 0.35) 0%, transparent 60%)',
+    77→    bg: '/images/sukuna.jpg',
+    78→    alt: 'Sukuna',
+    79→    num: '03',
+    80→    title: [{ t: 'Jujutsu' }, { t: 'Kaisen', a: true }],
+    81→    tagline: 'Cursed Vessel Protocol',
+    82→    desc: 'Build Sukuna-tier explosive density and a reinforced core through high-volume hypertrophy chains, isometric cursed-grip holds, and Domain Expansion conditioning circuits. 12-week canonical arc.',
+    83→    stats: [
+    84→      { label: 'Focus', parts: [{ t: 'Hyper' }, { t: 'trophy', a: true }] },
+    85→      { label: 'Intensity', parts: [{ t: 'S', a: true }, { t: '+' }] },
+    86→      { label: 'Duration', parts: [{ t: '12' }, { t: 'w', a: true }] },
+    87→    ],
+    88→    cards: [
+    89→      {
+    90→        label: '// Featured Warrior',
+    91→        value: [{ t: 'Ryomen ' }, { t: 'Sukuna', a: true }],
+    92→        desc: 'Explosive multi-limb power, hypertrophied chassis, overwhelming intent.',
+    93→      },
+    94→      {
+    95→        label: '// Primary Drill',
+    96→        value: [{ t: 'Cursed ' }, { t: 'Grip', a: true }, { t: ' Holds' }],
+    97→        desc: 'Isometric compound holds — 4x weekly progression over 12 weeks.',
+    98→      },
+    99→      {
+   100→        label: '// Unlock Condition',
+   101→        value: [{ t: 'Grade ' }, { t: '3', a: true }, { t: ' Sorcerer' }],
+   102→        desc: 'Complete the Foundation Arc and pass the Cursed Vessel entry trial.',
+   103→      },
+   104→    ],
+   105→  },
+   106→  {
+   107→    id: 'demonslayer',
+   108→    tint: 'radial-gradient(ellipse at 30% 70%, rgba(255, 122, 60, 0.32) 0%, transparent 60%)',
+   109→    bg: '/images/luffy.jpg',
+   110→    alt: 'Demon Slayer',
+   111→    num: '04',
+   112→    title: [{ t: 'Demon' }, { t: 'Slayer', a: true }],
+   113→    tagline: 'Breath Forge Protocol',
+   114→    desc: "Master breath-driven conditioning, footwork agility, and katana-grade rotational power. A total-body endurance arc modeled on Tanjiro's Water-Breathing respiratory discipline. 10-week canonical arc.",
+   115→    stats: [
+   116→      { label: 'Focus', parts: [{ t: 'Endur' }, { t: 'ance', a: true }] },
+   117→      { label: 'Intensity', parts: [{ t: 'A', a: true }, { t: '+' }] },
+   118→      { label: 'Duration', parts: [{ t: '10' }, { t: 'w', a: true }] },
+   119→    ],
+   120→    cards: [
+   121→      {
+   122→        label: '// Featured Warrior',
+   123→        value: [{ t: 'Tanjiro ' }, { t: 'K.', a: true }],
+   124→        desc: 'Total-body endurance, breath-driven conditioning, rotational torque.',
+   125→      },
+   126→      {
+   127→        label: '// Primary Drill',
+   128→        value: [{ t: 'Breath ' }, { t: 'Cycle', a: true }, { t: ' Sets' }],
+   129→        desc: 'Respiratory-coupled compound chains — 5x weekly with progressive load.',
+   130→      },
+   131→      {
+   132→        label: '// Unlock Condition',
+   133→        value: [{ t: 'Grade ' }, { t: '3', a: true }, { t: ' Sorcerer' }],
+   134→        desc: 'Pass the Breath Forge entry trial after Foundation Arc completion.',
+   135→      },
+   136→    ],
+   137→  },
+   138→  {
+   139→    id: 'mha',
+   140→    tint: 'radial-gradient(ellipse at 70% 30%, rgba(54, 235, 255, 0.28) 0%, transparent 60%)',
+   141→    bg: '/images/goku.jpg',
+   142→    alt: 'Goku Ultra Instinct',
+   143→    num: '05',
+   144→    title: [{ t: 'My Hero' }, { t: 'Academia', a: true }],
+   145→    tagline: 'Quirk Forge Protocol',
+   146→    desc: 'Train as One For All successors — explosive fast-twitch power, density accumulation, and full-force compensation mechanics. Pure shonen progression arc, scaled to your quirk factor. 14-week canonical arc.',
+   147→    stats: [
+   148→      { label: 'Focus', parts: [{ t: 'Power' }] },
+   149→      { label: 'Intensity', parts: [{ t: 'S', a: true }] },
+   150→      { label: 'Duration', parts: [{ t: '14' }, { t: 'w', a: true }] },
+   151→    ],
+   152→    cards: [
+   153→      {
+   154→        label: '// Featured Warrior',
+   155→        value: [{ t: 'Izuku ' }, { t: 'Midoriya', a: true }],
+   156→        desc: 'Explosive fast-twitch power, compensation mechanics, chassis reinforcement.',
+   157→      },
+   158→      {
+   159→        label: '// Primary Drill',
+   160→        value: [{ t: 'Quirk ' }, { t: 'Forge', a: true }, { t: ' Sets' }],
+   161→        desc: 'Maximal-intent compound chains with progressive overload — 4x weekly.',
+   162→      },
+   163→      {
+   164→        label: '// Unlock Condition',
+   165→        value: [{ t: 'Grade ' }, { t: '2', a: true }, { t: ' Sorcerer' }],
+   166→        desc: 'Reach First-Grade field rank and complete the compensation trial.',
+   167→      },
+   168→    ],
+   169→  },
+   170→];
+   171→
+   172→const TOJI_STATS = [
+   173→  { label: 'Strength', val: '96 / 100', w: '96%' },
+   174→  { label: 'Speed', val: '92 / 100', w: '92%' },
+   175→  { label: 'Core Density', val: '99 / 100', w: '99%' },
+   176→  { label: 'Endurance', val: '84 / 100', w: '84%' },
+   177→  { label: 'Reactive Power', val: '88 / 100', w: '88%' },
+   178→];
+   179→
+   180→const RANKS = [
+   181→  {
+   182→    badge: 'G4',
+   183→    tag: 'Grade 4',
+   184→    name: 'Novice Sorcerer',
+   185→    desc: 'Foundation arc — joint integrity, breath mechanics, base conditioning. Drills: 60% volume, 40% load.',
+   186→    exp: '0 — 1,200',
+   187→    drills: '32',
+   188→    time: '~4w',
+   189→    pct: '18%',
+   190→    w: '18%',
+   191→    special: false,
+   192→  },
+   193→  {
+   194→    badge: 'G3',
+   195→    tag: 'Grade 3',
+   196→    name: 'Field Sorcerer',
+   197→    desc: 'Hypertrophy chains, maximal intent sets, introduction of cursed-grip protocols & rotational power.',
+   198→    exp: '1,200 — 4,800',
+   199→    drills: '58',
+   200→    time: '~6w',
+   201→    pct: '42%',
+   202→    w: '42%',
+   203→    special: false,
+   204→  },
+   205→  {
+   206→    badge: 'G2',
+   207→    tag: 'Grade 2',
+   208→    name: 'First-Grade Sorcerer',
+   209→    desc: 'Heavy compound loading, weaponized conditioning, breath-capacity expansion. Domain drills unlocked.',
+   210→    exp: '4,800 — 10K',
+   211→    drills: '84',
+   212→    time: '~8w',
+   213→    pct: '64%',
+   214→    w: '64%',
+   215→    special: false,
+   216→  },
+   217→  {
+   218→    badge: 'G1',
+   219→    tag: 'Grade 1',
+   220→    name: 'Specialist Sorcerer',
+   221→    desc: 'Peak strength, reactive neuro training, full compensation mechanics. Multi-arc fusion allowed.',
+   222→    exp: '10K — 22K',
+   223→    drills: '128',
+   224→    time: '~10w',
+   225→    pct: '84%',
+   226→    w: '84%',
+   227→    special: false,
+   228→  },
+   229→  {
+   230→    badge: 'SG',
+   231→    tag: 'Special',
+   232→    name: 'Special Grade Sorcerer',
+   233→    desc: 'Mythic-tier conditioning. Sukuna-class density, Goku-class endurance, Toji-class leanness. The peak of the hierarchy.',
+   234→    exp: '22K+',
+   235→    drills: '200+',
+   236→    time: '~14w+',
+   237→    pct: '99%',
+   238→    w: '99%',
+   239→    special: true,
+   240→  },
+   241→];
+   242→
+   243→const FOOTER_COLS = [
+   244→  {
+   245→    title: 'Universes',
+   246→    links: [
+   247→      { href: '#jjk', label: 'Jujutsu Kaisen' },
+   248→      { href: '#demonslayer', label: 'Demon Slayer' },
+   249→      { href: '#mha', label: 'My Hero Academia' },
+   250→      { href: '#', label: 'Dragon Ball' },
+   251→      { href: '#', label: 'One Piece' },
+   252→    ],
+   253→  },
+   254→  {
+   255→    title: 'Protocol',
+   256→    links: [
+   257→      { href: '#toji', label: 'Training Arcs' },
+   258→      { href: '#', label: 'Nutrition Ladder' },
+   259→      { href: '#ranking', label: 'Rank System' },
+   260→      { href: '#', label: 'Drill Library' },
+   261→      { href: '#', label: 'Discipline Codex' },
+   262→    ],
+   263→  },
+   264→  {
+   265→    title: 'Clan',
+   266→    links: [
+   267→      { href: '#', label: 'Manifesto' },
+   268→      { href: '#', label: 'Discord Dojo' },
+   269→      { href: '#', label: 'Coaching' },
+   270→      { href: '#', label: 'Feedback' },
+   271→      { href: '#', label: 'Support' },
+   272→    ],
+   273→  },
+   274→];
+   275→
+   276→/* ---------- helpers ---------- */
+   277→
+   278→function Parts({ parts }: { parts: Part[] }) {
+   279→  return (
+   280→    <>
+   281→      {parts.map((p, i) =>
+   282→        p.s ? (
+   283→          <span key={i} className="stroke">
+   284→            {p.t}
+   285→          </span>
+   286→        ) : p.a ? (
+   287→          <span key={i} className="accent">
+   288→            {p.t}
+   289→          </span>
+   290→        ) : (
+   291→          <span key={i}>{p.t}</span>
+   292→        )
+   293→      )}
+   294→    </>
+   295→  );
+   296→}
+   297→
+   298→function renderParts(parts: Part[]) {
+   299→  return parts.map((p, i) =>
+   300→    p.s ? (
+   301→      <span key={i} className="stroke">
+   302→        {p.t}
+   303→      </span>
+   304→    ) : p.a ? (
+   305→      <span key={i} className="accent">
+   306→        {p.t}
+   307→      </span>
+   308→    ) : (
+   309→      <span key={i}>{p.t}</span>
+   310→    )
+   311→  );
+   312→}
+   313→
+   314→/* ============================================================
+   315→   EMBER PARTICLE CANVAS
+   316→   ============================================================ */
+   317→
+   318→class Ember {
+   319→  x = 0;
+   320→  y = 0;
+   321→  size = 1;
+   322→  speedY = 1;
+   323→  speedX = 0;
+   324→  opacity = 0.5;
+   325→  life = 200;
+   326→  age = 0;
+   327→  color = '255, 60, 80';
+   328→  dpr = 1;
+   329→  ctx: CanvasRenderingContext2D | null = null;
+   330→
+   331→  constructor(dpr: number) {
+   332→    this.dpr = dpr;
+   333→    this.reset(true);
+   334→  }
+   335→  reset(initial: boolean) {
+   336→    this.x = Math.random() * W;
+   337→    this.y = initial ? Math.random() * H : H + Math.random() * 80;
+   338→    this.size = Math.max(0.4, Math.random() * 2.4) * this.dpr;
+   339→    this.speedY = (Math.random() * 1.1 + 0.3) * this.dpr;
+   340→    this.speedX = (Math.random() - 0.5) * 0.5 * this.dpr;
+   341→    this.opacity = Math.random() * 0.55 + 0.15;
+   342→    this.life = Math.random() * 280 + 120;
+   343→    this.age = 0;
+   344→    const palette = Math.random();
+   345→    if (palette < 0.55) this.color = '255, 60, 80';
+   346→    else if (palette < 0.85) this.color = '255, 140, 60';
+   347→    else this.color = '120, 200, 255';
+   348→  }
+   349→  update() {
+   350→    this.y -= this.speedY;
+   351→    this.x += this.speedX + Math.sin(this.age * 0.04) * 0.3;
+   352→    this.age++;
+   353→    if (this.age > this.life || this.y < -20) this.reset(false);
+   354→  }
+   355→  draw() {
+   356→    if (!this.ctx) return;
+   357→    const ctx = this.ctx;
+   358→    const fade = 1 - this.age / this.life;
+   359→    const a = this.opacity * fade;
+   360→    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 4);
+   361→    grad.addColorStop(0, `rgba(${this.color}, ${a})`);
+   362→    grad.addColorStop(0.4, `rgba(${this.color}, ${a * 0.4})`);
+   363→    grad.addColorStop(1, `rgba(${this.color}, 0)`);
+   364→    ctx.fillStyle = grad;
+   365→    ctx.beginPath();
+   366→    ctx.arc(this.x, this.y, this.size * 4, 0, Math.PI * 2);
+   367→    ctx.fill();
+   368→    ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.9})`;
+   369→    ctx.beginPath();
+   370→    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+   371→    ctx.fill();
+   372→  }
+   373→}
+   374→
+   375→let W = 0;
+   376→let H = 0;
+   377→
+   378→function useEmberCanvas(canvasRef: React.RefObject<HTMLCanvasElement | null>, heroRef: React.RefObject<HTMLElement | null>) {
+   379→  useEffect(() => {
+   380→    const canvas = canvasRef.current;
+   381→    const heroEl = heroRef.current;
+   382→    if (!canvas || !heroEl) return;
+   383→    const ctx = canvas.getContext('2d');
+   384→    if (!ctx) return;
+   385→
+   386→    let raf = 0;
+   387→    let running = false;
+   388→
+   389→    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+   390→
+   391→    function resize() {
+   392→      if (!canvas) return;
+   393→      const rect = canvas.getBoundingClientRect();
+   394→      W = canvas.width = rect.width * dpr;
+   395→      H = canvas.height = rect.height * dpr;
+   396→      canvas.style.width = rect.width + 'px';
+   397→      canvas.style.height = rect.height + 'px';
+   398→    }
+   399→
+   400→    const embers: Ember[] = [];
+   401→    const count = window.innerWidth < 768 ? 40 : 80;
+   402→    resize();
+   403→    for (let i = 0; i < count; i++) {
+   404→      const e = new Ember(dpr);
+   405→      e.ctx = ctx;
+   406→      embers.push(e);
+   407→    }
+   408→
+   409→    function loop() {
+   410→      ctx.clearRect(0, 0, W, H);
+   411→      ctx.globalCompositeOperation = 'lighter';
+   412→      embers.forEach((e) => {
+   413→        e.update();
+   414→        e.draw();
+   415→      });
+   416→      raf = requestAnimationFrame(loop);
+   417→    }
+   418→
+   419→    function start() {
+   420→      if (!running) {
+   421→        running = true;
+   422→        raf = requestAnimationFrame(loop);
+   423→      }
+   424→    }
+   425→    function stop() {
+   426→      if (running) {
+   427→        cancelAnimationFrame(raf);
+   428→        running = false;
+   429→      }
+   430→    }
+   431→
+   432→    start();
+   433→
+   434→    const io = new IntersectionObserver((entries) => {
+   435→      entries.forEach((entry) => {
+   436→        if (entry.isIntersecting) start();
+   437→        else stop();
+   438→      });
+   439→    });
+   440→    io.observe(heroEl);
+   441→
+   442→    window.addEventListener('resize', resize);
+   443→    return () => {
+   444→      stop();
+   445→      io.disconnect();
+   446→      window.removeEventListener('resize', resize);
+   447→    };
+   448→  }, [canvasRef, heroRef]);
+   449→}
+   450→
+   451→/* ============================================================
+   452→   PAGE
+   453→   ============================================================ */
+   454→
+   455→export default function Page() {
+   456→  const rootRef = useRef<HTMLDivElement>(null);
+   457→  const heroRef = useRef<HTMLElement>(null);
+   458→  const canvasRef = useRef<HTMLCanvasElement>(null);
+   459→  const progressBarRef = useRef<HTMLDivElement>(null);
+   460→  const lenisRef = useRef<Lenis | null>(null);
+   461→
+   462→  const [scrolled, setScrolled] = useState(false);
+   463→  const [activeSection, setActiveSection] = useState(0);
+   464→  const [menuOpen, setMenuOpen] = useState(false);
+   465→
+   466→  useEmberCanvas(canvasRef, heroRef);
+   467→
+   468→  /* ---------- smooth scroll + GSAP choreography ---------- */
+   469→  useEffect(() => {
+   470→    const root = rootRef.current;
+   471→    if (!root) return;
+   472→
+   473→    gsap.registerPlugin(ScrollTrigger);
+   474→
+   475→    const lenis = new Lenis({
+   476→      duration: 1.2,
+   477→      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+   478→      smoothWheel: true,
+   479→    });
+   480→    lenisRef.current = lenis;
+   481→    lenis.on('scroll', ScrollTrigger.update);
+   482→    const tickerFn = (time: number) => {
+   483→      lenis.raf(time * 1000);
+   484→    };
+   485→    gsap.ticker.add(tickerFn);
+   486→    gsap.ticker.lagSmoothing(0);
+   487→
+   488→    const ctx = gsap.context(() => {
+   489→      /* Scroll progress bar */
+   490→      ScrollTrigger.create({
+   491→        start: 0,
+   492→        end: 'max',
+   493→        onUpdate: (self) => {
+   494→          if (progressBarRef.current) {
+   495→            progressBarRef.current.style.width = self.progress * 100 + '%';
+   496→          }
+   497→        },
+   498→      });
+   499→
+   500→      /* Hero entrance timeline */
+   501→      const heroTL = gsap.timeline({ defaults: { ease: 'power3.out' } });
+   502→      heroTL
+   503→        .from('.hero-eyebrow', { y: 30, opacity: 0, duration: 0.8 })
+   504→        .from(
+   505→          '.hero-title .kinetic-line > span',
+   506→          { y: '110%', opacity: 0, duration: 1.0, stagger: 0.1 },
+   507→          '-=0.4'
+   508→        )
+   509→        .from('.hero-desc', { y: 30, opacity: 0, duration: 0.8 }, '-=0.5')
+   510→        .from(
+   511→          '.hero-cta-row .btn',
+   512→          { y: 30, opacity: 0, duration: 0.7, stagger: 0.12 },
+   513→          '-=0.4'
+   514→        )
+   515→        .from(
+   516→          '.hero-meta-strip .item',
+   517→          { y: 20, opacity: 0, duration: 0.6, stagger: 0.1 },
+   518→          '-=0.4'
+   519→        )
+   520→        .from('.scroll-indicator', { y: 20, opacity: 0, duration: 0.8 }, '-=0.2');
+   521→
+   522→      /* Static left shift + CCW tilt on hero bg (page 01) */
+   523→      gsap.set('.hero .tilt-rot', BG_TILT);
+   524→
+   525→      /* Parallax on hero bg */
+   526→      gsap.to('.hero .panel-bg img', {
+   527→        y: '15%',
+   528→        scrollTrigger: {
+   529→          trigger: '.hero',
+   530→          start: 'top top',
+   531→          end: 'bottom top',
+   532→          scrub: 1,
+   533→        },
+   534→      });
+   535→
+   536→      /* Manifesto — pinned scrub text sequence */
+   537→      const manifestoLines = gsap.utils.toArray<HTMLElement>('#manifestoText .manifesto-line');
+   538→      gsap.set(manifestoLines, { y: 80, opacity: 0 });
+   539→      ScrollTrigger.create({
+   540→        trigger: '#manifesto',
+   541→        start: 'top top',
+   542→        end: '+=180%',
+   543→        pin: true,
+   544→        scrub: 1,
+   545→        onUpdate: (self) => {
+   546→          const total = manifestoLines.length;
+   547→          manifestoLines.forEach((line, i) => {
+   548→            const segStart = i / total;
+   549→            const segEnd = (i + 1) / total;
+   550→            const local = gsap.utils.clamp(
+   551→              0,
+   552→              1,
+   553→              (self.progress - segStart * 0.7) / (segEnd - segStart + 0.3)
+   554→            );
+   555→            gsap.set(line, {
+   556→              y: (1 - local) * 80,
+   557→              opacity: local,
+   558→            });
+   559→          });
+   560→        },
+   561→      });
+   562→
+   563→      /* Static left shift + CCW tilt for manifesto bg (page 02) */
+   564→      gsap.set('#manifesto .panel-bg img', BG_TILT);
+   565→
+   566→      /* Parallax for manifesto bg */
+   567→      gsap.to('#manifesto .panel-bg img', {
+   568→        y: '20%',
+   569→        scrollTrigger: {
+   570→          trigger: '#manifesto',
+   571→          start: 'top top',
+   572→          end: 'bottom top',
+   573→          scrub: 1,
+   574→        },
+   575→      });
+   576→
+   577→      /* Universe panels — bg parallax + content reveal */
+   578→      gsap.utils.toArray<HTMLElement>('.universe-panel').forEach((panel) => {
+   579→        const bg = panel.querySelector('.universe-bg img');
+   580→        if (bg) {
+   581→          if (TILTED_UNIVERSES.includes(panel.id)) {
+   582→            gsap.set(bg, BG_TILT);
+   583→          }
+   584→          gsap.to(bg, {
+   585→            y: '15%',
+   586→            ease: 'none',
+   587→            scrollTrigger: {
+   588→              trigger: panel,
+   589→              start: 'top bottom',
+   590→              end: 'bottom top',
+   591→              scrub: true,
+   592→            },
+   593→          });
+   594→        }
+   595→        const left = panel.querySelector('.universe-left');
+   596→        const right = panel.querySelector('.universe-right');
+   597→        if (left) {
+   598→          gsap.from(left.children, {
+   599→            scrollTrigger: { trigger: panel, start: 'top 70%' },
+   600→            y: 50,
+   601→            opacity: 0,
+   602→            duration: 1,
+   603→            stagger: 0.1,
+   604→            ease: 'power3.out',
+   605→          });
+   606→        }
+   607→        if (right) {
+   608→          gsap.from(right.children, {
+   609→            scrollTrigger: { trigger: panel, start: 'top 70%' },
+   610→            x: 60,
+   611→            opacity: 0,
+   612→            duration: 1,
+   613→            stagger: 0.12,
+   614→            ease: 'power3.out',
+   615→            delay: 0.2,
+   616→          });
+   617→        }
+   618→      });
+   619→
+   620→      /* Toji spotlight — bg parallax + stat bars */
+   621→      gsap.to('.spotlight-bg img', {
+   622→        y: '15%',
+   623→        scrollTrigger: {
+   624→          trigger: '.spotlight',
+   625→          start: 'top bottom',
+   626→          end: 'bottom top',
+   627→          scrub: true,
+   628→        },
+   629→      });
+   630→      gsap.from('.spotlight-left > *', {
+   631→        scrollTrigger: { trigger: '.spotlight', start: 'top 60%' },
+   632→        y: 60,
+   633→        opacity: 0,
+   634→        duration: 1.1,
+   635→        stagger: 0.12,
+   636→        ease: 'power3.out',
+   637→      });
+   638→      gsap.from('.spotlight-right .spotlight-stat-card', {
+   639→        scrollTrigger: { trigger: '.spotlight', start: 'top 60%' },
+   640→        x: 60,
+   641→        opacity: 0,
+   642→        duration: 1,
+   643→        stagger: 0.12,
+   644→        ease: 'power3.out',
+   645→        delay: 0.3,
+   646→      });
+   647→      gsap.utils.toArray<HTMLElement>('.spotlight-stat-card').forEach((card) => {
+   648→        ScrollTrigger.create({
+   649→          trigger: card,
+   650→          start: 'top 85%',
+   651→          onEnter: () => card.classList.add('in-view'),
+   652→        });
+   653→      });
+   654→
+   655→      /* Ranking — row reveal + bar fill */
+   656→      gsap.utils.toArray<HTMLElement>('.rank-row').forEach((row) => {
+   657→        ScrollTrigger.create({
+   658→          trigger: row,
+   659→          start: 'top 88%',
+   660→          onEnter: () => row.classList.add('in-view'),
+   661→        });
+   662→        gsap.from(row, {
+   663→          scrollTrigger: { trigger: row, start: 'top 90%' },
+   664→          x: -40,
+   665→          opacity: 0,
+   666→          duration: 0.9,
+   667→          ease: 'power3.out',
+   668→        });
+   669→      });
+   670→      gsap.from('.ranking-head > *', {
+   671→        scrollTrigger: { trigger: '.ranking-head', start: 'top 80%' },
+   672→        y: 40,
+   673→        opacity: 0,
+   674→        duration: 1,
+   675→        stagger: 0.1,
+   676→        ease: 'power3.out',
+   677→      });
+   678→
+   679→      /* CTA panel — bg parallax + content reveal */
+   680→      gsap.to('.cta-bg img', {
+   681→        y: '15%',
+   682→        scrollTrigger: {
+   683→          trigger: '.cta-panel',
+   684→          start: 'top bottom',
+   685→          end: 'bottom top',
+   686→          scrub: true,
+   687→        },
+   688→      });
+   689→      gsap.from('.cta-content > *', {
+   690→        scrollTrigger: { trigger: '.cta-panel', start: 'top 65%' },
+   691→        y: 50,
+   692→        opacity: 0,
+   693→        duration: 1.1,
+   694→        stagger: 0.12,
+   695→        ease: 'power3.out',
+   696→      });
+   697→
+   698→      /* Footer reveal */
+   699→      gsap.from('.footer-grid > *', {
+   700→        scrollTrigger: { trigger: '.footer', start: 'top 85%' },
+   701→        y: 40,
+   702→        opacity: 0,
+   703→        duration: 0.9,
+   704→        stagger: 0.1,
+   705→        ease: 'power3.out',
+   706→      });
+   707→
+   708→      /* Side nav active state */
+   709→      const sections = SIDE_SECTIONS.map((s) => '#' + s.id);
+   710→      sections.forEach((id, i) => {
+   711→        ScrollTrigger.create({
+   712→          trigger: id,
+   713→          start: 'top 50%',
+   714→          end: 'bottom 50%',
+   715→          onToggle: (self) => {
+   716→            if (self.isActive) setActiveSection(i);
+   717→          },
+   718→        });
+   719→      });
+   720→    }, root);
+   721→
+   722→    /* Magnetic buttons */
+   723→    const magneticButtons: HTMLElement[] = [];
+   724→    const cleanups: Array<() => void> = [];
+   725→    if (!window.matchMedia('(pointer: coarse)').matches) {
+   726→      root.querySelectorAll<HTMLElement>('.magnetic').forEach((btn) => {
+   727→        magneticButtons.push(btn);
+   728→        const move = (e: MouseEvent) => {
+   729→          const r = btn.getBoundingClientRect();
+   730→          const x = e.clientX - r.left - r.width / 2;
+   731→          const y = e.clientY - r.top - r.height / 2;
+   732→          gsap.to(btn, { x: x * 0.3, y: y * 0.4, duration: 0.5, ease: 'power3.out' });
+   733→        };
+   734→        const leave = () => {
+   735→          gsap.to(btn, { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.4)' });
+   736→        };
+   737→        btn.addEventListener('mousemove', move);
+   738→        btn.addEventListener('mouseleave', leave);
+   739→        cleanups.push(() => {
+   740→          btn.removeEventListener('mousemove', move);
+   741→          btn.removeEventListener('mouseleave', leave);
+   742→          gsap.killTweensOf(btn);
+   743→        });
+   744→      });
+   745→    }
+   746→
+   747→    /* Nav scroll state */
+   748→    const onScroll = () => setScrolled(window.scrollY > 60);
+   749→    window.addEventListener('scroll', onScroll, { passive: true });
+   750→    onScroll();
+   751→
+   752→    /* Smooth anchor navigation via Lenis */
+   753→    const onClick = (e: MouseEvent) => {
+   754→      const target = e.target as HTMLElement | null;
+   755→      const a = target?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+   756→      if (!a) return;
+   757→      const href = a.getAttribute('href') || '';
+   758→      if (href.length < 2) return;
+   759→      const el = document.querySelector(href);
+   760→      if (el) {
+   761→        e.preventDefault();
+   762→        lenis.scrollTo(el as HTMLElement, { offset: -60, duration: 1.4 });
+   763→      }
+   764→    };
+   765→    root.addEventListener('click', onClick);
+   766→
+   767→    /* Refresh ScrollTrigger after fonts load */
+   768→    if (document.fonts) {
+   769→      document.fonts.ready.then(() => ScrollTrigger.refresh());
+   770→    }
+   771→
+   772→    return () => {
+   773→      cleanups.forEach((fn) => fn());
+   774→      root.removeEventListener('click', onClick);
+   775→      window.removeEventListener('scroll', onScroll);
+   776→      ctx.revert();
+   777→      gsap.ticker.remove(tickerFn);
+   778→      lenis.destroy();
+   779→      lenisRef.current = null;
+   780→    };
+   781→  }, []);
+   782→
+   783→  return (
+   784→    <div ref={rootRef}>
+   785→      {/* Background layers */}
+   786→      <div className="bg-grid"></div>
+   787→      <div className="scroll-progress" ref={progressBarRef}></div>
+   788→
+   789→      {/* Side dot navigation */}
+   790→      <nav className="side-nav" aria-label="Section navigation">
+   791→        {SIDE_SECTIONS.map((s, i) => (
+   792→          <a
+   793→            key={s.id}
+   794→            href={`#${s.id}`}
+   795→            data-label={s.label}
+   796→            className={activeSection === i ? 'active' : ''}
+   797→            aria-label={s.label}
+   798→          ></a>
+   799→        ))}
+   800→      </nav>
+   801→
+   802→      {/* ============ NAVIGATION ============ */}
+   803→      <nav className={`nav${scrolled ? ' scrolled' : ''}`} aria-label="Main">
+   804→        <div className="container nav-inner">
+   805→          <a href="#hero" className="logo">
+   806→            <span>SHONEN</span>
+   807→            <span className="fit-badge">FIT</span>
+   808→          </a>
+   809→          <ul className="nav-links">
+   810→            {NAV_LINKS.map((l) => (
+   811→              <li key={l.label}>
+   812→                <a href={l.href} className="nav-link">
+   813→                  {l.label}
+   814→                </a>
+   815→              </li>
+   816→            ))}
+   817→          </ul>
+   818→          <div className="nav-actions">
+   819→            <a href="#" className="nav-login">
+   820→              Login
+   821→            </a>
+   822→            <a href="#cta" className="btn btn-primary magnetic">
+   823→              <span>Start Your Journey</span>
+   824→            </a>
+   825→            <button
+   826→              className="nav-toggle"
+   827→              aria-label="Menu"
+   828→              onClick={() => setMenuOpen(true)}
+   829→            >
+   830→              <Menu size={24} strokeWidth={2} />
+   831→            </button>
+   832→          </div>
+   833→        </div>
+   834→      </nav>
+   835→
+   836→      <div
+   837→        className={`mobile-overlay${menuOpen ? ' open' : ''}`}
+   838→        onClick={() => setMenuOpen(false)}
+   839→      ></div>
+   840→      <aside className={`mobile-menu${menuOpen ? ' open' : ''}`}>
+   841→        <a href="#jjk" onClick={() => setMenuOpen(false)}>
+   842→          Universes
+   843→        </a>
+   844→        <a href="#toji" onClick={() => setMenuOpen(false)}>
+   845→          Training Arcs
+   846→        </a>
+   847→        <a href="#ranking" onClick={() => setMenuOpen(false)}>
+   848→          Rank System
+   849→        </a>
+   850→        <a href="#" onClick={() => setMenuOpen(false)}>
+   851→          Nutrition
+   852→        </a>
+   853→        <a href="#" onClick={() => setMenuOpen(false)}>
+   854→          Login
+   855→        </a>
+   856→        <a
+   857→          href="#cta"
+   858→          style={{ color: 'var(--crimson)' }}
+   859→          onClick={() => setMenuOpen(false)}
+   860→        >
+   861→          Start Your Journey →
+   862→        </a>
+   863→      </aside>
+   864→
+   865→      {/* ============ SCENE 1: HERO ============ */}
+   866→      <section className="panel hero" id="hero" ref={heroRef}>
+   867→        <div className="panel-bg tilt-bg">
+   868→          <div className="tilt-rot">
+   869→            <img src="/images/hero.jpg" alt="Warrior physique" />
+   870→          </div>
+   871→        </div>
+   872→        <div className="panel-grade"></div>
+   873→        <div className="panel-vignette"></div>
+   874→        <canvas id="ember-canvas" ref={canvasRef}></canvas>
+   875→        <div className="hero-scanlines"></div>
+   876→
+   877→        <div className="hero-inner">
+   878→          <div className="container" style={{ padding: 0 }}>
+   879→            <div className="eyebrow hero-eyebrow">
+   880→              <span className="num">01</span>
+   881→              <span>The Awakening</span>
+   882→            </div>
+   883→            <h1 className="hero-title">
+   884→              <span className="kinetic-line">
+   885→                <span>Don&apos;t Just</span>
+   886→              </span>
+   887→              <span className="kinetic-line">
+   888→                <span>
+   889→                  Watch The <span className="accent">Hero.</span>
+   890→                </span>
+   891→              </span>
+   892→              <span className="kinetic-line">
+   893→                <span className="stroke">Become</span> <span>Them.</span>
+   894→              </span>
+   895→            </h1>
+   896→            <p className="hero-desc">
+   897→              SHONENFIT reconstructs the physiology of anime&apos;s most devastating
+   898→              fighters — from Sukuna&apos;s explosive density to Toji&apos;s weaponized
+   899→              leanness — into authentic, progressive training arcs you can
+   900→              actually run.
+   901→            </p>
+   902→            <div className="hero-cta-row">
+   903→              <a href="#jjk" className="btn btn-primary magnetic">
+   904→                <span>Choose Your Universe</span>
+   905→                <ArrowRight className="arrow" strokeWidth={2.5} />
+   906→              </a>
+   907→              <a href="#manifesto" className="btn btn-ghost magnetic">
+   908→                <Play strokeWidth={2.5} />
+   909→                <span>Scroll To Begin</span>
+   910→              </a>
+   911→            </div>
+   912→            <div className="hero-meta-strip">
+   913→              <div className="item">
+   914→                <div className="v">
+   915→                  12<span className="accent"> universes</span>
+   916→                </div>
+   917→                <div className="l">Active Arcs</div>
+   918→              </div>
+   919→              <div className="item">
+   920→                <div className="v">
+   921→                  47<span className="accent"> warriors</span>
+   922→                </div>
+   923→                <div className="l">Cloned Protocols</div>
+   924→              </div>
+   925→              <div className="item">
+   926→                <div className="v">
+   927→                  200<span className="accent">+</span>
+   928→                </div>
+   929→                <div className="l">Drills &amp; Routines</div>
+   930→              </div>
+   931→            </div>
+   932→          </div>
+   933→        </div>
+   934→
+   935→        <div className="scroll-indicator">
+   936→          <span>Scroll</span>
+   937→          <div className="line"></div>
+   938→        </div>
+   939→      </section>
+   940→
+   941→      {/* ============ SCENE 2: MANIFESTO (pinned scrub) ============ */}
+   942→      <section className="panel manifesto" id="manifesto">
+   943→        <div className="panel-bg tilt-bg">
+   944→          <img src="/images/luffy.jpg" alt="" />
+   945→        </div>
+   946→        <div className="panel-grade"></div>
+   947→        <div className="panel-vignette"></div>
+   948→
+   949→        <div className="manifesto-inner">
+   950→          <div className="eyebrow manifesto-eyebrow">
+   951→            <span className="num">02</span>
+   952→            <span>The Manifesto</span>
+   953→          </div>
+   954→
+   955→          <div id="manifestoText">
+   956→            {MANIFESTO_LINES.map((parts, i) => (
+   957→              <div className="kinetic-line" key={i}>
+   958→                <span className="manifesto-line">{renderParts(parts)}</span>
+   959→              </div>
+   960→            ))}
+   961→          </div>
+   962→
+   963→          <div className="manifesto-sign">
+   964→            {'// SHONENFIT PROTOCOL — v4.0 — BUILD_WARRIOR'}
+   965→          </div>
+   966→        </div>
+   967→      </section>
+   968→
+   969→      {/* ============ SCENES 3-5: UNIVERSES ============ */}
+   970→      {UNIVERSES.map((u) => (
+   971→        <section
+   972→          className="universe-panel"
+   973→          id={u.id}
+   974→          key={u.id}
+   975→          style={{ '--tint': u.tint } as React.CSSProperties}
+   976→        >
+   977→          <div className={`universe-bg${TILTED_UNIVERSES.includes(u.id) ? ' tilt-bg' : ''}`}>
+   978→            <img src={u.bg} alt={u.alt} />
+   979→          </div>
+   980→          <div className="universe-tint"></div>
+   981→
+   982→          <div className="universe-content">
+   983→            <div className="universe-grid">
+   984→              <div className="universe-left">
+   985→                <div className="universe-counter">
+   986→                  <span className="bar"></span>
+   987→                  <span>
+   988→                    <span className="num">{u.num}</span> / 05 — Universe
+   989→                  </span>
+   990→                </div>
+   991→                <h2 className="universe-title">
+   992→                  {u.title[0].t}
+   993→                  <br />
+   994→                  <span className="accent">{u.title[1].t}</span>
+   995→                </h2>
+   996→                <div className="universe-tagline">{u.tagline}</div>
+   997→                <p className="universe-desc">{u.desc}</p>
+   998→                <div className="universe-stats">
+   999→                  {u.stats.map((s) => (
+  1000→                    <div className="universe-stat" key={s.label}>
+  1001→                      <div className="l">{s.label}</div>
+  1002→                      <div className="v">
+  1003→                        <Parts parts={s.parts} />
+  1004→                      </div>
+  1005→                    </div>
+  1006→                  ))}
+  1007→                </div>
+  1008→                <a href="#toji" className="btn btn-primary magnetic">
+  1009→                  <span>Begin This Arc</span>
+  1010→                  <ArrowRight className="arrow" strokeWidth={2.5} />
+  1011→                </a>
+  1012→              </div>
+  1013→              <div className="universe-right">
+  1014→                {u.cards.map((c) => (
+  1015→                  <div className="universe-card" key={c.label}>
+  1016→                    <div className="label">{c.label}</div>
+  1017→                    <div className="value">
+  1018→                      <Parts parts={c.value} />
+  1019→                    </div>
+  1020→                    <div className="desc">{c.desc}</div>
+  1021→                  </div>
+  1022→                ))}
+  1023→              </div>
+  1024→            </div>
+  1025→          </div>
+  1026→        </section>
+  1027→      ))}
+  1028→
+  1029→      {/* ============ SCENE 6: TOJI SPOTLIGHT ============ */}
+  1030→      <section className="spotlight" id="toji">
+  1031→        <div className="spotlight-bg">
+  1032→          <img src="/images/toji.jpg" alt="Toji Fushiguro" />
+  1033→        </div>
+  1034→
+  1035→        <div className="spotlight-content">
+  1036→          <div className="spotlight-grid">
+  1037→            <div className="spotlight-left">
+  1038→              <div className="eyebrow char-eyebrow">
+  1039→                <span className="num">06</span>
+  1040→                <span>Archetype Spotlight</span>
+  1041→              </div>
+  1042→              <h2 className="spotlight-name">
+  1043→                Toji
+  1044→                <br />
+  1045→                <span className="accent">Fushiguro</span>
+  1046→              </h2>
+  1047→              <div className="spotlight-archetype">
+  1048→                {'// The Weaponized Body — Jujutsu Kaisen'}
+  1049→              </div>
+  1050→              <p className="spotlight-desc">
+  1051→                Not bound by cursed energy. Not haunted by the past. Just here to
+  1052→                erase. The Toji arc reconstructs weaponized leanness — core
+  1053→                density, fast-twitch reactive power, and zero-bloat conditioning
+  1054→                that turns your frame into a blade.
+  1055→              </p>
+  1056→              <blockquote className="spotlight-quote">
+  1057→                &quot;No allegiance. No regrets. Only results. That&apos;s the Toji
+  1058→                way.&quot;
+  1059→              </blockquote>
+  1060→              <a href="#ranking" className="btn btn-primary magnetic">
+  1061→                <span>Run The Toji Arc</span>
+  1062→                <ArrowRight className="arrow" strokeWidth={2.5} />
+  1063→              </a>
+  1064→            </div>
+  1065→
+  1066→            <div className="spotlight-right">
+  1067→              {TOJI_STATS.map((s) => (
+  1068→                <div
+  1069→                  className="spotlight-stat-card"
+  1070→                  key={s.label}
+  1071→                  style={{ '--w': s.w } as React.CSSProperties}
+  1072→                >
+  1073→                  <div className="row">
+  1074→                    <span className="label">{s.label}</span>
+  1075→                    <span className="val">{s.val}</span>
+  1076→                  </div>
+  1077→                  <div className="bar">
+  1078→                    <div className="fill"></div>
+  1079→                  </div>
+  1080→                </div>
+  1081→              ))}
+  1082→            </div>
+  1083→          </div>
+  1084→        </div>
+  1085→      </section>
+  1086→
+  1087→      {/* ============ SCENE 7: RANKING SYSTEM ============ */}
+  1088→      <section className="ranking" id="ranking">
+  1089→        <div className="ranking-bg"></div>
+  1090→        <div className="ranking-content container">
+  1091→          <div className="ranking-head">
+  1092→            <div className="eyebrow">
+  1093→              <span className="num">07</span>
+  1094→              <span>Progression</span>
+  1095→            </div>
+  1096→            <h2 className="ranking-title">
+  1097→              Climb The <span className="accent">Grade</span>
+  1098→              <br />
+  1099→              <span className="stroke">Hierarchy.</span>
+  1100→            </h2>
+  1101→            <p className="ranking-sub">
+  1102→              Every drill logs EXP. Every arc passed raises your Sorcerer Grade.
+  1103→              Track raw strength, breath capacity, density, and discipline across
+  1104→              a transparent progression ladder — from novice to Special Grade.
+  1105→            </p>
+  1106→          </div>
+  1107→
+  1108→          <div className="rank-list">
+  1109→            {RANKS.map((r) => (
+  1110→              <div
+  1111→                className={`rank-row${r.special ? ' special' : ''}`}
+  1112→                key={r.badge}
+  1113→                style={{ '--w': r.w } as React.CSSProperties}
+  1114→              >
+  1115→                <div className="rank-badge">
+  1116→                  {r.badge}
+  1117→                  <span className="tag">{r.tag}</span>
+  1118→                </div>
+  1119→                <div className="rank-info">
+  1120→                  <div className="name">{r.name}</div>
+  1121→                  <p className="desc">{r.desc}</p>
+  1122→                  <div className="meta">
+  1123→                    <span>
+  1124→                      EXP <strong>{r.exp}</strong>
+  1125→                    </span>
+  1126→                    <span>
+  1127→                      Drills <strong>{r.drills}</strong>
+  1128→                    </span>
+  1129→                    <span>
+  1130→                      Time <strong>{r.time}</strong>
+  1131→                    </span>
+  1132→                  </div>
+  1133→                </div>
+  1134→                <div className="rank-bar-wrap">
+  1135→                  <div className="rank-bar-label">
+  1136→                    <span>Progress</span>
+  1137→                    <span className="pct">{r.pct}</span>
+  1138→                  </div>
+  1139→                  <div className="rank-bar">
+  1140→                    <div className="rank-bar-fill"></div>
+  1141→                  </div>
+  1142→                </div>
+  1143→              </div>
+  1144→            ))}
+  1145→          </div>
+  1146→        </div>
+  1147→      </section>
+  1148→
+  1149→      {/* ============ SCENE 8: FINAL CTA ============ */}
+  1150→      <section className="cta-panel" id="cta">
+  1151→        <div className="cta-bg">
+  1152→          <img src="/images/katana.png" alt="Katana warrior" />
+  1153→        </div>
+  1154→
+  1155→        <div className="cta-content">
+  1156→          <div className="eyebrow cta-eyebrow">
+  1157→            <span className="num">08</span>
+  1158→            <span>Final Arc</span>
+  1159→          </div>
+  1160→          <h2 className="cta-title">
+  1161→            Begin Your <span className="accent">Ascension.</span>
+  1162→            <br />
+  1163→            <span className="stroke">The Real Battle</span> Starts Now.
+  1164→          </h2>
+  1165→          <p className="cta-desc">
+  1166→            One protocol. One universe. One body re-forged in the image of a
+  1167→            legend. Your arc starts the moment you commit.
+  1168→          </p>
+  1169→          <div className="cta-actions">
+  1170→            <a href="#" className="btn btn-primary magnetic">
+  1171→              <span>Start Your Journey</span>
+  1172→              <ArrowRight className="arrow" strokeWidth={2.5} />
+  1173→            </a>
+  1174→            <a href="#manifesto" className="btn btn-ghost magnetic">
+  1175→              <BookOpen strokeWidth={2.5} />
+  1176→              <span>Read The Manifesto</span>
+  1177→            </a>
+  1178→          </div>
+  1179→        </div>
+  1180→      </section>
+  1181→
+  1182→      {/* ============ FOOTER ============ */}
+  1183→      <footer className="footer">
+  1184→        <div className="container">
+  1185→          <div className="footer-grid">
+  1186→            <div className="footer-brand">
+  1187→              <a href="#hero" className="logo">
+  1188→                <span>SHONEN</span>
+  1189→                <span className="fit-badge">FIT</span>
+  1190→              </a>
+  1191→              <p>
+  1192→                SHONENFIT is a gamified fitness platform reconstructing the
+  1193→                physiology of anime&apos;s most legendary warriors into authentic,
+  1194→                runnable training arcs. Train. Rank up. Become.
+  1195→              </p>
+  1196→              <div className="footer-socials">
+  1197→                <a href="#" aria-label="Instagram">
+  1198→                  <Instagram strokeWidth={2} />
+  1199→                </a>
+  1200→                <a href="#" aria-label="YouTube">
+  1201→                  <Youtube strokeWidth={2} />
+  1202→                </a>
+  1203→                <a href="#" aria-label="Twitch">
+  1204→                  <Twitch strokeWidth={2} />
+  1205→                </a>
+  1206→                <a href="#" aria-label="Github">
+  1207→                  <Github strokeWidth={2} />
+  1208→                </a>
+  1209→              </div>
+  1210→            </div>
+  1211→            {FOOTER_COLS.map((col) => (
+  1212→              <div className="footer-col" key={col.title}>
+  1213→                <h4>{col.title}</h4>
+  1214→                <ul>
+  1215→                  {col.links.map((l) => (
+  1216→                    <li key={l.label}>
+  1217→                      <a href={l.href}>{l.label}</a>
+  1218→                    </li>
+  1219→                  ))}
+  1220→                </ul>
+  1221→              </div>
+  1222→            ))}
+  1223→          </div>
+  1224→          <div className="footer-bottom">
+  1225→            <p>© 2026 SHONENFIT // ALL ARCS RESERVED</p>
+  1226→            <div className="footer-meta">
+  1227→              <a href="#">Terms</a>
+  1228→              <a href="#">Privacy</a>
+  1229→              <a href="#">Cookies</a>
+  1230→            </div>
+  1231→          </div>
+  1232→        </div>
+  1233→      </footer>
+  1234→    </div>
+  1235→  );
+  1236→}
+  1237→

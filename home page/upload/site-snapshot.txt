@@ -1,0 +1,301 @@
+- generic
+  - generic
+    - Iframe "html" [ref=e1]
+      - generic
+        - navigation
+          - link "AWAKENING" [ref=e3]
+            - StaticText "AWAKENING"
+          - link "MANIFESTO" [ref=e4]
+            - StaticText "MANIFESTO"
+          - link "JUJUTSU KAISEN" [ref=e5]
+            - StaticText "JUJUTSU KAISEN"
+          - link "DEMON SLAYER" [ref=e6]
+            - StaticText "DEMON SLAYER"
+          - link "MY HERO ACADEMIA" [ref=e7]
+            - StaticText "MY HERO ACADEMIA"
+          - link "TOJI FUSHIGURO" [ref=e8]
+            - StaticText "TOJI FUSHIGURO"
+          - link "RANK SYSTEM" [ref=e9]
+            - StaticText "RANK SYSTEM"
+          - link "BEGIN ARC" [ref=e10]
+            - StaticText "BEGIN ARC"
+        - navigation
+          - link "SHONEN FIT" [ref=e11]
+            - StaticText "SHONEN"
+            - StaticText "FIT"
+          - list
+            - listitem [level=1]
+              - link "UNIVERSES" [ref=e46]
+            - listitem [level=1]
+              - link "TRAINING ARCS" [ref=e47]
+            - listitem [level=1]
+              - link "RANK SYSTEM" [ref=e48]
+            - listitem [level=1]
+              - link "NUTRITION" [ref=e49]
+          - link "LOGIN" [ref=e12]
+          - link "START YOUR JOURNEY" [ref=e13]
+            - StaticText "START YOUR JOURNEY"
+        - complementary
+          - link "UNIVERSES" [ref=e14]
+          - link "TRAINING ARCS" [ref=e15]
+          - link "RANK SYSTEM" [ref=e16]
+          - link "NUTRITION" [ref=e17]
+          - link "LOGIN" [ref=e18]
+          - link "START YOUR JOURNEY →" [ref=e19]
+        - generic
+          - image "Warrior physique"
+          - Canvas
+          - generic
+            - StaticText "01"
+            - StaticText "THE AWAKENING"
+          - heading "DON'T JUST WATCH THE HERO. BECOME THEM." [level=1, ref=e31]
+            - StaticText "DON'T JUST"
+            - StaticText "WATCH THE "
+            - StaticText "HERO."
+            - StaticText "BECOME"
+            - StaticText "THEM."
+          - paragraph
+            - StaticText "SHONENFIT reconstructs the physiology of anime's most devastating fighters — from Sukuna's explosive density to Toji's weaponized leanness — into authentic, progressive training arcs you can actually run."
+          - link "CHOOSE YOUR UNIVERSE" [ref=e32]
+            - StaticText "CHOOSE YOUR UNIVERSE"
+          - link "SCROLL TO BEGIN" [ref=e33]
+            - StaticText "SCROLL TO BEGIN"
+          - generic
+            - StaticText "12 universes"
+          - StaticText "ACTIVE ARCS"
+          - generic
+            - StaticText "47 warriors"
+          - StaticText "CLONED PROTOCOLS"
+          - generic
+            - StaticText "200+"
+          - StaticText "DRILLS & ROUTINES"
+          - generic
+            - StaticText "SCROLL"
+        - generic
+          - StaticText "02"
+          - StaticText "THE MANIFESTO"
+          - generic
+            - generic
+              - StaticText "WE DON'T SELL WORKOUTS."
+            - generic
+              - StaticText "WE REBUILD WARRIORS."
+            - generic
+              - StaticText "EACH UNIVERSE IS A 12-WEEK ARC."
+            - generic
+              - StaticText "EACH ARC IS BUILT FROM CANONICAL FEATS."
+            - generic
+              - StaticText "TRAIN. RANK UP. BECOME."
+          - StaticText "// SHONENFIT PROTOCOL — V4.0 — BUILD_WARRIOR"
+        - generic
+          - image "Sukuna"
+          - StaticText "03"
+          - StaticText " / 05 — Universe"
+          - heading "JUJUTSU KAISEN" [level=2, ref=e34]
+            - StaticText "JUJUTSU"
+            - LineBreak "\n"
+            - StaticText "KAISEN"
+          - StaticText "CURSED VESSEL PROTOCOL"
+          - paragraph
+            - StaticText "Build Sukuna-tier explosive density and a reinforced core through high-volume hypertrophy chains, isometric cursed-grip holds, and Domain Expansion conditioning circuits. 12-week canonical arc."
+          - StaticText "FOCUS"
+          - generic
+            - StaticText "Hypertrophy"
+          - StaticText "INTENSITY"
+          - generic
+            - StaticText "S+"
+          - StaticText "DURATION"
+          - generic
+            - StaticText "12w"
+          - link "BEGIN THIS ARC" [ref=e35]
+            - StaticText "BEGIN THIS ARC"
+          - generic
+            - StaticText "// FEATURED WARRIOR"
+            - generic
+              - StaticText "RYOMEN SUKUNA"
+            - StaticText "Explosive multi-limb power, hypertrophied chassis, overwhelming intent."
+          - generic
+            - StaticText "// PRIMARY DRILL"
+            - generic
+              - StaticText "CURSED GRIP HOLDS"
+            - StaticText "Isometric compound holds — 4x weekly progression over 12 weeks."
+          - generic
+            - StaticText "// UNLOCK CONDITION"
+            - generic
+              - StaticText "GRADE 3 SORCERER"
+            - StaticText "Complete the Foundation Arc and pass the Cursed Vessel entry trial."
+        - generic
+          - StaticText "04"
+          - StaticText " / 05 — Universe"
+          - heading "DEMON SLAYER" [level=2, ref=e36]
+            - StaticText "DEMON"
+            - LineBreak "\n"
+            - StaticText "SLAYER"
+          - StaticText "BREATH FORGE PROTOCOL"
+          - paragraph
+            - StaticText "Master breath-driven conditioning, footwork agility, and katana-grade rotational power. A total-body endurance arc modeled on Tanjiro's Water-Breathing respiratory discipline. 10-week canonical arc."
+          - StaticText "FOCUS"
+          - generic
+            - StaticText "Endurance"
+          - StaticText "INTENSITY"
+          - generic
+            - StaticText "A+"
+          - StaticText "DURATION"
+          - generic
+            - StaticText "10w"
+          - link "BEGIN THIS ARC" [ref=e37]
+            - StaticText "BEGIN THIS ARC"
+          - generic
+            - StaticText "// FEATURED WARRIOR"
+            - generic
+              - StaticText "TANJIRO K."
+            - StaticText "Total-body endurance, breath-driven conditioning, rotational torque."
+          - generic
+            - StaticText "// PRIMARY DRILL"
+            - generic
+              - StaticText "BREATH CYCLE SETS"
+            - StaticText "Respiratory-coupled compound chains — 5x weekly with progressive load."
+          - generic
+            - StaticText "// UNLOCK CONDITION"
+            - generic
+              - StaticText "GRADE 3 SORCERER"
+            - StaticText "Pass the Breath Forge entry trial after Foundation Arc completion."
+        - generic
+          - image "Goku Ultra Instinct"
+          - StaticText "05"
+          - StaticText " / 05 — Universe"
+          - heading "MY HERO ACADEMIA" [level=2, ref=e38]
+            - StaticText "MY HERO"
+            - LineBreak "\n"
+            - StaticText "ACADEMIA"
+          - StaticText "QUIRK FORGE PROTOCOL"
+          - paragraph
+            - StaticText "Train as One For All successors — explosive fast-twitch power, density accumulation, and full-force compensation mechanics. Pure shonen progression arc, scaled to your quirk factor. 14-week canonical arc."
+          - StaticText "FOCUS"
+          - StaticText "Power"
+          - StaticText "INTENSITY"
+          - StaticText "S"
+          - StaticText "DURATION"
+          - generic
+            - StaticText "14w"
+          - link "BEGIN THIS ARC" [ref=e39]
+            - StaticText "BEGIN THIS ARC"
+          - generic
+            - StaticText "// FEATURED WARRIOR"
+            - generic
+              - StaticText "IZUKU MIDORIYA"
+            - StaticText "Explosive fast-twitch power, compensation mechanics, chassis reinforcement."
+          - generic
+            - StaticText "// PRIMARY DRILL"
+            - generic
+              - StaticText "QUIRK FORGE SETS"
+            - StaticText "Maximal-intent compound chains with progressive overload — 4x weekly."
+          - generic
+            - StaticText "// UNLOCK CONDITION"
+            - generic
+              - StaticText "GRADE 2 SORCERER"
+            - StaticText "Reach First-Grade field rank and complete the compensation trial."
+        - generic
+          - image "Toji Fushiguro"
+          - generic
+            - StaticText "06"
+            - StaticText "ARCHETYPE SPOTLIGHT"
+          - heading "TOJI FUSHIGURO" [level=2, ref=e40]
+            - StaticText "TOJI"
+            - LineBreak "\n"
+            - StaticText "FUSHIGURO"
+          - StaticText "// THE WEAPONIZED BODY — JUJUTSU KAISEN"
+          - paragraph
+            - StaticText "Not bound by cursed energy. Not haunted by the past. Just here to erase. The Toji arc reconstructs weaponized leanness — core density, fast-twitch reactive power, and zero-bloat conditioning that turns your frame into a blade."
+          - blockquote
+            - StaticText "\"NO ALLEGIANCE. NO REGRETS. ONLY RESULTS. THAT'S THE TOJI WAY.\""
+          - link "RUN THE TOJI ARC" [ref=e41]
+            - StaticText "RUN THE TOJI ARC"
+          - StaticText "STRENGTH"
+          - StaticText "96 / 100"
+          - StaticText "SPEED"
+          - StaticText "92 / 100"
+          - StaticText "CORE DENSITY"
+          - StaticText "99 / 100"
+          - StaticText "ENDURANCE"
+          - StaticText "84 / 100"
+          - StaticText "REACTIVE POWER"
+          - StaticText "88 / 100"
+        - generic
+          - generic
+            - generic
+              - StaticText "07"
+              - StaticText "PROGRESSION"
+            - heading "CLIMB THE GRADE HIERARCHY." [level=2, ref=e42]
+              - StaticText "CLIMB THE GRADE"
+              - LineBreak "\n"
+              - StaticText "HIERARCHY."
+            - paragraph
+              - StaticText "Every drill logs EXP. Every arc passed raises your Sorcerer Grade. Track raw strength, breath capacity, density, and discipline across a transparent progression ladder — from novice to Special Grade."
+            - generic
+              - generic
+              - StaticText "NOVICE SORCERER"
+              - paragraph
+                - StaticText "Foundation arc — joint integrity, breath mechanics, base conditioning. Drills: 60% volume, 40% load."
+            - generic
+            - generic
+            - generic
+            - generic
+        - generic
+          - image "Katana warrior"
+          - generic
+            - StaticText "08"
+            - StaticText "FINAL ARC"
+            - heading "BEGIN YOUR ASCENSION. THE REAL BATTLE STARTS NOW." [level=2, ref=e43]
+            - paragraph
+            - link "START YOUR JOURNEY" [ref=e44]
+            - link "READ THE MANIFESTO" [ref=e45]
+        - contentinfo
+          - link "SHONEN FIT" [ref=e20]
+            - StaticText "SHONEN"
+            - StaticText "FIT"
+          - paragraph
+            - StaticText "SHONENFIT is a gamified fitness platform reconstructing the physiology of anime's most legendary warriors into authentic, runnable training arcs. Train. Rank up. Become."
+          - link "Instagram" [ref=e21]
+          - link "YouTube" [ref=e22]
+          - link "Twitch" [ref=e23]
+          - link "Github" [ref=e24]
+          - heading "UNIVERSES" [level=4, ref=e25]
+          - list
+            - listitem [level=1]
+              - link "Jujutsu Kaisen" [ref=e50]
+            - listitem [level=1]
+              - link "Demon Slayer" [ref=e51]
+            - listitem [level=1]
+              - link "My Hero Academia" [ref=e52]
+            - listitem [level=1]
+              - link "Dragon Ball" [ref=e53]
+            - listitem [level=1]
+              - link "One Piece" [ref=e54]
+          - heading "PROTOCOL" [level=4, ref=e26]
+          - list
+            - listitem [level=1]
+              - link "Training Arcs" [ref=e55]
+            - listitem [level=1]
+              - link "Nutrition Ladder" [ref=e56]
+            - listitem [level=1]
+              - link "Rank System" [ref=e57]
+            - listitem [level=1]
+              - link "Drill Library" [ref=e58]
+            - listitem [level=1]
+              - link "Discipline Codex" [ref=e59]
+          - heading "CLAN" [level=4, ref=e27]
+          - list
+            - listitem [level=1]
+              - link "Manifesto" [ref=e60]
+            - listitem [level=1]
+              - link "Discord Dojo" [ref=e61]
+            - listitem [level=1]
+              - link "Coaching" [ref=e62]
+            - listitem [level=1]
+              - link "Feedback" [ref=e63]
+            - listitem [level=1]
+              - link "Support" [ref=e64]
+          - link "TERMS" [ref=e28]
+          - link "PRIVACY" [ref=e29]
+          - link "COOKIES" [ref=e30]
+    - region "Notifications alt+T" [ref=e2]
