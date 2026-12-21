@@ -1,0 +1,537 @@
+
+
+
+<!-- Background layers -->
+<div class="bg-grid"></div>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- Side dot navigation -->
+<nav class="side-nav" id="sideNav">
+  <a href="#hero" data-label="Awakening" class="active"></a>
+  <a href="#manifesto" data-label="Manifesto"></a>
+  <a href="#jjk" data-label="Jujutsu Kaisen"></a>
+  <a href="#demonslayer" data-label="Demon Slayer"></a>
+  <a href="#mha" data-label="My Hero Academia"></a>
+  <a href="#toji" data-label="Toji Fushiguro"></a>
+  <a href="#ranking" data-label="Rank System"></a>
+  <a href="#cta" data-label="Begin Arc"></a>
+</nav>
+
+<!-- ============ NAVIGATION ============ -->
+<nav class="nav" id="nav">
+  <div class="container nav-inner">
+    <a href="#hero" class="logo"><span>SHONEN</span><span class="fit-badge">FIT</span></a>
+    <ul class="nav-links">
+      <li><a href="#jjk" class="nav-link">Universes</a></li>
+      <li><a href="#toji" class="nav-link">Training Arcs</a></li>
+      <li><a href="#ranking" class="nav-link">Rank System</a></li>
+      <li><a href="#" class="nav-link">Nutrition</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="#" class="nav-login">Login</a>
+      <a href="#cta" class="btn btn-primary magnetic"><span>Start Your Journey</span></a>
+      <button class="nav-toggle" id="navToggle" aria-label="Menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="menu" aria-hidden="true" style="width:24px;height:24px;" class="lucide lucide-menu"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="mobile-overlay" id="mobileOverlay"></div>
+<aside class="mobile-menu" id="mobileMenu">
+  <a href="#jjk">Universes</a>
+  <a href="#toji">Training Arcs</a>
+  <a href="#ranking">Rank System</a>
+  <a href="#">Nutrition</a>
+  <a href="#">Login</a>
+  <a href="#cta" style="color:var(--crimson);">Start Your Journey →</a>
+</aside>
+
+<!-- ============ SCENE 1: HERO ============ -->
+<section class="panel hero" id="hero">
+  <div class="panel-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/06047bd4-d2ad-436d-8574-17aeec1b4f38.jpg?auth_key=1893126156-c4aefd07030c49ed84c78de769c72bd4-0-f9d93b1def67bc3e9bc9044a3fd97a7c" alt="Warrior physique" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%) scale(1.02, 1.02);">
+  </div>
+  <div class="panel-grade"></div>
+  <div class="panel-vignette"></div>
+  <canvas id="ember-canvas" width="300" height="150" style="width: 300px; height: 150px;"></canvas>
+  <div class="hero-scanlines"></div>
+
+  <div class="hero-inner">
+    <div class="container" style="padding:0;">
+      <div class="eyebrow hero-eyebrow" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0px);"><span class="num">01</span><span>The Awakening</span></div>
+      <h1 class="hero-title">
+        <span class="kinetic-line"><span style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0%);">Don't Just</span></span>
+        <span class="kinetic-line"><span style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0%);">Watch The <span class="accent">Hero.</span></span></span>
+        <span class="kinetic-line"><span class="stroke" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0%);">Become</span> <span style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0%);">Them.</span></span>
+      </h1>
+      <p class="hero-desc" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0px);">
+        SHONENFIT reconstructs the physiology of anime's most devastating fighters —
+        from Sukuna's explosive density to Toji's weaponized leanness — into
+        authentic, progressive training arcs you can actually run.
+      </p>
+      <div class="hero-cta-row">
+        <a href="#jjk" class="btn btn-primary magnetic" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 30px);">
+          <span>Choose Your Universe</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+        <a href="#manifesto" class="btn btn-ghost magnetic" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 30px);">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="play" aria-hidden="true" class="lucide lucide-play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>
+          <span>Scroll To Begin</span>
+        </a>
+      </div>
+      <div class="hero-meta-strip">
+        <div class="item" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0px);">
+          <div class="v">12<span class="accent"> universes</span></div>
+          <div class="l">Active Arcs</div>
+        </div>
+        <div class="item" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0px);">
+          <div class="v">47<span class="accent"> warriors</span></div>
+          <div class="l">Cloned Protocols</div>
+        </div>
+        <div class="item" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(0px, 0px);">
+          <div class="v">200<span class="accent">+</span></div>
+          <div class="l">Drills &amp; Routines</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-indicator" style="translate: none; rotate: none; scale: none; opacity: 1; transform: translate(-50%, 0%);">
+    <span>Scroll</span>
+    <div class="line"></div>
+  </div>
+</section>
+
+<!-- ============ SCENE 2: MANIFESTO (pinned scrub) ============ -->
+<div class="pin-spacer" style="order: 0; place-self: auto; grid-area: auto; z-index: auto; float: none; flex-shrink: 1; display: flex; margin: 0px; inset: 0px; position: relative; flex-basis: auto; overflow: visible; box-sizing: border-box; width: 1440px; height: 2730px; padding: 0px 0px 1620px;"><section class="panel manifesto" id="manifesto" style="translate: none; rotate: none; scale: none; inset: 0px auto auto 0px; margin: 0px; max-width: 1440px; width: 1440px; max-height: 1110.22px; height: 1110.22px; padding: 100px 0px;">
+  <div class="panel-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/100ac84a-9997-4fb0-9067-12a611dad9ac.jpg?auth_key=1893126156-d5a18928afd64bd58dfe9e942bae5208-0-6797f8d88d60be1b318372d1256b0ac4" alt="" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+  <div class="panel-grade"></div>
+  <div class="panel-vignette"></div>
+
+  <div class="manifesto-inner">
+    <div class="eyebrow manifesto-eyebrow"><span class="num">02</span><span>The Manifesto</span></div>
+
+    <div id="manifestoText">
+      <div class="kinetic-line"><span class="manifesto-line" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 80px);">We don't sell <span class="accent">workouts.</span></span></div>
+      <div class="kinetic-line"><span class="manifesto-line" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 80px);">We rebuild <span class="accent">warriors.</span></span></div>
+      <div class="kinetic-line"><span class="manifesto-line" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 80px);"><span class="stroke">Each universe</span> is a 12-week arc.</span></div>
+      <div class="kinetic-line"><span class="manifesto-line" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 80px);">Each arc is built from <span class="accent">canonical feats.</span></span></div>
+      <div class="kinetic-line"><span class="manifesto-line" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 80px);">Train. Rank up. <span class="accent">Become.</span></span></div>
+    </div>
+
+    <div class="manifesto-sign">// SHONENFIT PROTOCOL — v4.0 — BUILD_WARRIOR</div>
+  </div>
+</section></div>
+
+<!-- ============ SCENE 3: JUJUTSU KAISEN ============ -->
+<section class="universe-panel" id="jjk" style="--tint: radial-gradient(ellipse at 70% 30%, rgba(255, 42, 81, 0.35) 0%, transparent 60%);">
+  <div class="universe-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/cbf605ee-d0f1-4268-a998-8949780ece37.jpg?auth_key=1893126156-d257718752834dd3a4752f48d1df087c-0-cb5dd0e7839245f387c4ebea752fc052" alt="Sukuna" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+  <div class="universe-tint"></div>
+
+  <div class="universe-content">
+    <div class="universe-grid">
+      <div class="universe-left">
+        <div class="universe-counter" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span class="bar"></span>
+          <span><span class="num">03</span> / 05 — Universe</span>
+        </div>
+        <h2 class="universe-title" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">Jujutsu<br><span class="accent">Kaisen</span></h2>
+        <div class="universe-tagline" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">Cursed Vessel Protocol</div>
+        <p class="universe-desc" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          Build Sukuna-tier explosive density and a reinforced core through
+          high-volume hypertrophy chains, isometric cursed-grip holds, and
+          Domain Expansion conditioning circuits. 12-week canonical arc.
+        </p>
+        <div class="universe-stats" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <div class="universe-stat">
+            <div class="l">Focus</div>
+            <div class="v">Hyper<span class="accent">trophy</span></div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Intensity</div>
+            <div class="v"><span class="accent">S</span>+</div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Duration</div>
+            <div class="v">12<span class="accent">w</span></div>
+          </div>
+        </div>
+        <a href="#toji" class="btn btn-primary magnetic" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span>Begin This Arc</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+      </div>
+      <div class="universe-right">
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Featured Warrior</div>
+          <div class="value">Ryomen <span class="accent">Sukuna</span></div>
+          <div class="desc">Explosive multi-limb power, hypertrophied chassis, overwhelming intent.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Primary Drill</div>
+          <div class="value">Cursed <span class="accent">Grip</span> Holds</div>
+          <div class="desc">Isometric compound holds — 4x weekly progression over 12 weeks.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Unlock Condition</div>
+          <div class="value">Grade <span class="accent">3</span> Sorcerer</div>
+          <div class="desc">Complete the Foundation Arc and pass the Cursed Vessel entry trial.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE 4: DEMON SLAYER ============ -->
+<section class="universe-panel" id="demonslayer" style="--tint: radial-gradient(ellipse at 30% 70%, rgba(255, 122, 60, 0.32) 0%, transparent 60%);">
+  <div class="universe-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/100ac84a-9997-4fb0-9067-12a611dad9ac.jpg?auth_key=1893126156-d5a18928afd64bd58dfe9e942bae5208-0-6797f8d88d60be1b318372d1256b0ac4" alt="" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+  <div class="universe-tint"></div>
+
+  <div class="universe-content">
+    <div class="universe-grid">
+      <div class="universe-left">
+        <div class="universe-counter" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span class="bar"></span>
+          <span><span class="num">04</span> / 05 — Universe</span>
+        </div>
+        <h2 class="universe-title" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">Demon<br><span class="accent">Slayer</span></h2>
+        <div class="universe-tagline" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">Breath Forge Protocol</div>
+        <p class="universe-desc" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          Master breath-driven conditioning, footwork agility, and katana-grade
+          rotational power. A total-body endurance arc modeled on Tanjiro's
+          Water-Breathing respiratory discipline. 10-week canonical arc.
+        </p>
+        <div class="universe-stats" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <div class="universe-stat">
+            <div class="l">Focus</div>
+            <div class="v">Endur<span class="accent">ance</span></div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Intensity</div>
+            <div class="v"><span class="accent">A</span>+</div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Duration</div>
+            <div class="v">10<span class="accent">w</span></div>
+          </div>
+        </div>
+        <a href="#toji" class="btn btn-primary magnetic" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span>Begin This Arc</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+      </div>
+      <div class="universe-right">
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Featured Warrior</div>
+          <div class="value">Tanjiro <span class="accent">K.</span></div>
+          <div class="desc">Total-body endurance, breath-driven conditioning, rotational torque.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Primary Drill</div>
+          <div class="value">Breath <span class="accent">Cycle</span> Sets</div>
+          <div class="desc">Respiratory-coupled compound chains — 5x weekly with progressive load.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Unlock Condition</div>
+          <div class="value">Grade <span class="accent">3</span> Sorcerer</div>
+          <div class="desc">Pass the Breath Forge entry trial after Foundation Arc completion.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE 5: MY HERO ACADEMIA ============ -->
+<section class="universe-panel" id="mha" style="--tint: radial-gradient(ellipse at 70% 30%, rgba(54, 235, 255, 0.28) 0%, transparent 60%);">
+  <div class="universe-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/ba77aba1-4248-4bd5-bde5-23bfbba95d33.jpg?auth_key=1893126156-562db2f2ee674ad7b3cd90d5c6a9bd22-0-5cf98ce727e0b78e6f9a34ec0f5d4f91" alt="Goku Ultra Instinct" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+  <div class="universe-tint"></div>
+
+  <div class="universe-content">
+    <div class="universe-grid">
+      <div class="universe-left">
+        <div class="universe-counter" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span class="bar"></span>
+          <span><span class="num">05</span> / 05 — Universe</span>
+        </div>
+        <h2 class="universe-title" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">My Hero<br><span class="accent">Academia</span></h2>
+        <div class="universe-tagline" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">Quirk Forge Protocol</div>
+        <p class="universe-desc" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          Train as One For All successors — explosive fast-twitch power, density
+          accumulation, and full-force compensation mechanics. Pure shonen
+          progression arc, scaled to your quirk factor. 14-week canonical arc.
+        </p>
+        <div class="universe-stats" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <div class="universe-stat">
+            <div class="l">Focus</div>
+            <div class="v">Power</div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Intensity</div>
+            <div class="v"><span class="accent">S</span></div>
+          </div>
+          <div class="universe-stat">
+            <div class="l">Duration</div>
+            <div class="v">14<span class="accent">w</span></div>
+          </div>
+        </div>
+        <a href="#toji" class="btn btn-primary magnetic" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+          <span>Begin This Arc</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+      </div>
+      <div class="universe-right">
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Featured Warrior</div>
+          <div class="value">Izuku <span class="accent">Midoriya</span></div>
+          <div class="desc">Explosive fast-twitch power, compensation mechanics, chassis reinforcement.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Primary Drill</div>
+          <div class="value">Quirk <span class="accent">Forge</span> Sets</div>
+          <div class="desc">Maximal-intent compound chains with progressive overload — 4x weekly.</div>
+        </div>
+        <div class="universe-card" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="label">// Unlock Condition</div>
+          <div class="value">Grade <span class="accent">2</span> Sorcerer</div>
+          <div class="desc">Reach First-Grade field rank and complete the compensation trial.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE 6: TOJI CHARACTER SPOTLIGHT (pinned scrub) ============ -->
+<section class="spotlight" id="toji">
+  <div class="spotlight-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/30d2276f-88ee-4cf6-82df-66ad517032d2.jpg?auth_key=1893126156-71a197f712bb4981a815f329f378adb4-0-3d5ee31f8c8de30c926de9a5b9e215f2" alt="Toji Fushiguro" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+
+  <div class="spotlight-content">
+    <div class="spotlight-grid">
+      <div class="spotlight-left">
+        <div class="eyebrow char-eyebrow" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);"><span class="num">06</span><span>Archetype Spotlight</span></div>
+        <h2 class="spotlight-name" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);">Toji<br><span class="accent">Fushiguro</span></h2>
+        <div class="spotlight-archetype" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);">// The Weaponized Body — Jujutsu Kaisen</div>
+        <p class="spotlight-desc" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);">
+          Not bound by cursed energy. Not haunted by the past. Just here to
+          erase. The Toji arc reconstructs weaponized leanness — core density,
+          fast-twitch reactive power, and zero-bloat conditioning that turns
+          your frame into a blade.
+        </p>
+        <blockquote class="spotlight-quote" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);">
+          "No allegiance. No regrets. Only results. That's the Toji way."
+        </blockquote>
+        <a href="#ranking" class="btn btn-primary magnetic" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 60px);">
+          <span>Run The Toji Arc</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+      </div>
+
+      <div class="spotlight-right">
+        <div class="spotlight-stat-card" style="--w: 96%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="row"><span class="label">Strength</span><span class="val">96 / 100</span></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="spotlight-stat-card" style="--w: 92%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="row"><span class="label">Speed</span><span class="val">92 / 100</span></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="spotlight-stat-card" style="--w: 99%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="row"><span class="label">Core Density</span><span class="val">99 / 100</span></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="spotlight-stat-card" style="--w: 84%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="row"><span class="label">Endurance</span><span class="val">84 / 100</span></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+        <div class="spotlight-stat-card" style="--w: 88%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(60px, 0px);">
+          <div class="row"><span class="label">Reactive Power</span><span class="val">88 / 100</span></div>
+          <div class="bar"><div class="fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE 7: RANKING SYSTEM ============ -->
+<section class="ranking" id="ranking">
+  <div class="ranking-bg"></div>
+  <div class="ranking-content container">
+    <div class="ranking-head">
+      <div class="eyebrow" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);"><span class="num">07</span><span>Progression</span></div>
+      <h2 class="ranking-title" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">Climb The <span class="accent">Grade</span><br><span class="stroke">Hierarchy.</span></h2>
+      <p class="ranking-sub" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">
+        Every drill logs EXP. Every arc passed raises your Sorcerer Grade.
+        Track raw strength, breath capacity, density, and discipline across a
+        transparent progression ladder — from novice to Special Grade.
+      </p>
+    </div>
+
+    <div class="rank-list">
+      <div class="rank-row" style="--w: 18%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(-40px, 0px);">
+        <div class="rank-badge">G4<span class="tag">Grade 4</span></div>
+        <div class="rank-info">
+          <div class="name">Novice Sorcerer</div>
+          <p class="desc">Foundation arc — joint integrity, breath mechanics, base conditioning. Drills: 60% volume, 40% load.</p>
+          <div class="meta"><span>EXP <strong>0 — 1,200</strong></span><span>Drills <strong>32</strong></span><span>Time <strong>~4w</strong></span></div>
+        </div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar-label"><span>Progress</span><span class="pct">18%</span></div>
+          <div class="rank-bar"><div class="rank-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="rank-row" style="--w: 42%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(-40px, 0px);">
+        <div class="rank-badge">G3<span class="tag">Grade 3</span></div>
+        <div class="rank-info">
+          <div class="name">Field Sorcerer</div>
+          <p class="desc">Hypertrophy chains, maximal intent sets, introduction of cursed-grip protocols &amp; rotational power.</p>
+          <div class="meta"><span>EXP <strong>1,200 — 4,800</strong></span><span>Drills <strong>58</strong></span><span>Time <strong>~6w</strong></span></div>
+        </div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar-label"><span>Progress</span><span class="pct">42%</span></div>
+          <div class="rank-bar"><div class="rank-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="rank-row" style="--w: 64%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(-40px, 0px);">
+        <div class="rank-badge">G2<span class="tag">Grade 2</span></div>
+        <div class="rank-info">
+          <div class="name">First-Grade Sorcerer</div>
+          <p class="desc">Heavy compound loading, weaponized conditioning, breath-capacity expansion. Domain drills unlocked.</p>
+          <div class="meta"><span>EXP <strong>4,800 — 10K</strong></span><span>Drills <strong>84</strong></span><span>Time <strong>~8w</strong></span></div>
+        </div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar-label"><span>Progress</span><span class="pct">64%</span></div>
+          <div class="rank-bar"><div class="rank-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="rank-row" style="--w: 84%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(-40px, 0px);">
+        <div class="rank-badge">G1<span class="tag">Grade 1</span></div>
+        <div class="rank-info">
+          <div class="name">Specialist Sorcerer</div>
+          <p class="desc">Peak strength, reactive neuro training, full compensation mechanics. Multi-arc fusion allowed.</p>
+          <div class="meta"><span>EXP <strong>10K — 22K</strong></span><span>Drills <strong>128</strong></span><span>Time <strong>~10w</strong></span></div>
+        </div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar-label"><span>Progress</span><span class="pct">84%</span></div>
+          <div class="rank-bar"><div class="rank-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="rank-row special" style="--w: 99%; translate: none; rotate: none; scale: none; opacity: 0; transform: translate(-40px, 0px);">
+        <div class="rank-badge">SG<span class="tag">Special</span></div>
+        <div class="rank-info">
+          <div class="name">Special Grade Sorcerer</div>
+          <p class="desc">Mythic-tier conditioning. Sukuna-class density, Goku-class endurance, Toji-class leanness. The peak of the hierarchy.</p>
+          <div class="meta"><span>EXP <strong>22K+</strong></span><span>Drills <strong>200+</strong></span><span>Time <strong>~14w+</strong></span></div>
+        </div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar-label"><span>Progress</span><span class="pct">99%</span></div>
+          <div class="rank-bar"><div class="rank-bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCENE 8: FINAL CTA ============ -->
+<section class="cta-panel" id="cta">
+  <div class="cta-bg">
+    <img src="https://z-cdn-media.chatglm.cn/files/c6d4572e-b17b-49b4-b887-e4476b23b65d.png?auth_key=1893126156-7d7a3ba535c94d45855ec4a66fb6c660-0-133484cef1e13ae245bd8e9b92e775dd" alt="Katana warrior" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0%);">
+  </div>
+
+  <div class="cta-content">
+    <div class="eyebrow cta-eyebrow" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);"><span class="num">08</span><span>Final Arc</span></div>
+    <h2 class="cta-title" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+      Begin Your <span class="accent">Ascension.</span><br>
+      <span class="stroke">The Real Battle</span> Starts Now.
+    </h2>
+    <p class="cta-desc" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+      One protocol. One universe. One body re-forged in the image of a legend.
+      Your arc starts the moment you commit.
+    </p>
+    <div class="cta-actions" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 50px);">
+      <a href="#" class="btn btn-primary magnetic">
+        <span>Start Your Journey</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right arrow"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+      </a>
+      <a href="#" class="btn btn-ghost magnetic">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" aria-hidden="true" class="lucide lucide-book-open"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg>
+        <span>Read The Manifesto</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">
+        <a href="#hero" class="logo"><span>SHONEN</span><span class="fit-badge">FIT</span></a>
+        <p>
+          SHONENFIT is a gamified fitness platform reconstructing the physiology
+          of anime's most legendary warriors into authentic, runnable training
+          arcs. Train. Rank up. Become.
+        </p>
+        <div class="footer-socials">
+          <a href="#" aria-label="Instagram"><i data-lucide="instagram"></i></a>
+          <a href="#" aria-label="YouTube"><i data-lucide="youtube"></i></a>
+          <a href="#" aria-label="Twitch"><i data-lucide="twitch"></i></a>
+          <a href="#" aria-label="Github"><i data-lucide="github"></i></a>
+        </div>
+      </div>
+      <div class="footer-col" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">
+        <h4>Universes</h4>
+        <ul>
+          <li><a href="#jjk">Jujutsu Kaisen</a></li>
+          <li><a href="#demonslayer">Demon Slayer</a></li>
+          <li><a href="#mha">My Hero Academia</a></li>
+          <li><a href="#">Dragon Ball</a></li>
+          <li><a href="#">One Piece</a></li>
+        </ul>
+      </div>
+      <div class="footer-col" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">
+        <h4>Protocol</h4>
+        <ul>
+          <li><a href="#toji">Training Arcs</a></li>
+          <li><a href="#">Nutrition Ladder</a></li>
+          <li><a href="#ranking">Rank System</a></li>
+          <li><a href="#">Drill Library</a></li>
+          <li><a href="#">Discipline Codex</a></li>
+        </ul>
+      </div>
+      <div class="footer-col" style="translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 40px);">
+        <h4>Clan</h4>
+        <ul>
+          <li><a href="#">Manifesto</a></li>
+          <li><a href="#">Discord Dojo</a></li>
+          <li><a href="#">Coaching</a></li>
+          <li><a href="#">Feedback</a></li>
+          <li><a href="#">Support</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 SHONENFIT // ALL ARCS RESERVED</p>
+      <div class="footer-meta">
+        <a href="#">Terms</a>
+        <a href="#">Privacy</a>
+        <a href="#">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ SCRIPTS ============ -->

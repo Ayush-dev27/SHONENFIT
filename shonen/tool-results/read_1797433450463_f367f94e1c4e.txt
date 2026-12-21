@@ -1,0 +1,1229 @@
+     1→from datetime import datetime
+     2→import re
+     3→
+     4→
+     5→TRACK_FOCUS = {
+     6→    "track_a": "Upper Body Width & Lat Expansion",
+     7→    "track_b": "Armor-Plate Chest Density & Triceps",
+     8→    "track_c": "Lower Body & Shredded Core Apex",
+     9→    "track_d": "Back Thickness, Traps & Biceps",
+    10→    "track_e": "Deltoid Hypertrophy & Abdominal Detail",
+    11→    "track_f": "Full-Body Combat Circuit & Anaerobic Conditioning",
+    12→    "recovery": "Full Recovery System Rest Arc"
+    13→}
+    14→
+    15→PROGRESSION_TRACKS = {
+    16→    0: "track_a",
+    17→    1: "track_b",
+    18→    2: "track_c",
+    19→    3: "track_d",
+    20→}
+    21→
+    22→TRACK_NAMES = {
+    23→    "track_a": "Track A",
+    24→    "track_b": "Track B",
+    25→    "track_c": "Track C",
+    26→    "track_d": "Track D",
+    27→}
+    28→
+    29→
+    30→# --- Master Training Templates Database ---
+    31→CHARACTER_TEMPLATES = {
+    32→    "toji": { 
+    33→        "physique": {
+    34→            "track_a": [
+    35→                "HEAVENLY V-TAPER: Weighted Wide-Grip Pull-Ups (4 sets x 6-8 reps | 2 min rest)",
+    36→                "Neutral Grip Lat Pulldown (3 sets x 10-12 reps | Flare Lats)",
+    37→                "Dumbbell Lateral Raises (5 sets x 12-15 reps | 60s Rest)",
+    38→                "Behind-the-Back Cable Lateral Raises (3 sets x 15 reps per side)",
+    39→                "Incline Dumbbell Press (4 sets x 8-10 reps | Upper Chest Base)"
+    40→            ],
+    41→            "track_b": [
+    42→                "ARMOR-PLATE PECS: Incline Smith Machine Press (4 sets x 8-10 reps)",
+    43→                "Flat Barbell Bench Press or Heavy DB Press (3 sets x 8-10 reps)",
+    44→                "High-to-Low Cable Pec Flyes (4 sets x 12-15 reps | Sharp Pec Line)",
+    45→                "Weighted Dips (3 sets x 8-10 reps | Lower Chest & Triceps)",
+    46→                "Overhead Tricep Cable Extensions - Rope (4 sets x 12-15 reps)"
+    47→            ],
+    48→            "track_c": [
+    49→                "SHREDDED MIDSECTION: Barbell Back Squats or Hack Squats (4x8-10)",
+    50→                "Romanian Deadlifts - RDLs (3 sets x 10 reps | Hamstring Sweep)",
+    51→                "Walking Dumbbell Lunges (3 sets x 12 steps per leg)",
+    52→                "Hanging Leg Raises (4 sets x 12-15 reps | Controlled Descent)",
+    53→                "Ab Wheel Rollouts (3 sets x 10-12 reps)"
+    54→            ],
+    55→            "track_d": [
+    56→                "BACK DENSITY & TRAPS: Overhand Barbell Rows (4 sets x 8-10 reps)",
+    57→                "Chest-Supported T-Bar Rows (3 sets x 10-12 reps | Mid-Back Squeeze)",
+    58→                "Heavy Dumbbell Shrugs (4 sets x 12 reps | 2s Top Hold)",
+    59→                "Barbell Bicep Curls (4 sets x 10 reps)",
+    60→                "Incline Dumbbell Hammer Curls (3 sets x 12 reps | Brachialis Width)"
+    61→            ],
+    62→            "track_e": [
+    63→                "SUPERSET: Seated DB Shoulder Press (4x8-10) + DB Lateral Raises (4x15)",
+    64→                "Reverse Pec Deck Rear Delt Flyes (4 sets x 15 reps)",
+    65→                "Face Pulls (3 sets x 15-20 reps)",
+    66→                "High-to-Low Cable Woodchoppers (3 sets x 15 per side | Serratus Detail)",
+    67→                "Decline Bench Crunches with Twist (3 sets x 15-20 reps)"
+    68→            ],
+    69→            "recovery": [
+    70→                "HEAVENLY RESTORATION: Full Upper Body & Shoulder Girdle Decompression (20 min)",
+    71→                "Deep Thoracic Spine, Lat, & Hip Flexor Mobility Session"
+    72→            ]
+    73→        },
+    74→        
+    75→    "train-like": {
+    76→        "track_a": [
+    77→            "MAX PHYSICAL POWER: Trap Bar Deadlifts (4 sets x 3-5 reps | Heavy Force Production)",
+    78→            "Barbell Overhead Press (4 sets x 5 reps)",
+    79→            "Weighted Chin-Ups (4 sets x 5 reps | Heavy Pulling)",
+    80→            "Heavy Medicine Ball Slams (4 sets x 8 reps | Downward Output)",
+    81→            "Heavy Farmer's Carries (4 rounds x 30 meters | Crushing Grip)"
+    82→        ],
+    83→        "track_b": [
+    84→            "APEX AGILITY & DECELERATION: Pro Agility Shuttle 5-10-5 (5 rounds | Plant & Explode)",
+    85→            "Depth Jumps to Lateral Bound (4 sets x 4 reps per side)",
+    86→            "30-Meter Max Sprints (5 rounds | Full Neural Recovery)",
+    87→            "Single-Leg Box Jumps (3 sets x 5 reps per leg)",
+    88→            "Tibialis and Calf Explosions (3 sets x 15 reps | Joint Bulletproofing)"
+    89→        ],
+    90→        "track_c": [
+    91→            "TACTICAL WEAPON FLOW: Steel Club or Heavy Mace Halos (4 sets x 10 reps per side)",
+    92→            "Twin Stick / Escrima Flow Drills (20 minutes | Coordination & Speed)",
+    93→            "Rotational Medicine Ball Wall Throws (4 sets x 8 reps per side)",
+    94→            "Towel Dead-Hangs (3 sets x Max Time | Grip Endurance)"
+    95→        ],
+    96→        "track_d": [
+    97→            "UNILATERAL EXPLOSIVENESS & ARMOR: Front Squats (4 sets x 5 reps | Heavy Core Load)",
+    98→            "Bulgarian Split Squats - Explosive Drive (3 sets x 6 reps per leg)",
+    99→            "Landmine Press & Pivot (3 sets x 8 reps per arm)",
+   100→            "Zercher Carries (3 rounds x 30 meters | Core & Back Armor)",
+   101→            "Hanging Leg Raises with a Twist (3 sets x 12 reps)"
+   102→        ],
+   103→        "track_e": [
+   104→            "SORCERER KILLER CIRCUIT: Reflex Ball / Wall Catches Warmup (15 mins)",
+   105→            "CIRCUIT (4 Rounds): 10 KB Cleans to Press + 15 Explosive Push-Ups",
+   106→            "CIRCUIT: 10 Sandbag Ground-to-Overhead Slams + 20m Bear Crawl",
+   107→            "CIRCUIT FINISHER: 100m Full-Out Sprint (90s Rest between rounds)"
+   108→        ],
+   109→        "recovery": [
+   110→            "HEAVENLY RESTORATION: Thoracic Spine & Hip Opening Flow (20-30 min)",
+   111→            "Deep Fascial Release & Joint Decompression"
+   112→        ]
+   113→    }
+   114→
+   115→    },
+   116→    "itadori": {
+   117→        "physique": {
+   118→            "track_a": [
+   119→                "Barbell Back Squats (4 sets x 8-10 reps | Deep ROM)",
+   120→                "Leg Press - Low Foot Placement (3 sets x 10-12 reps | Quad Teardrop)",
+   121→                "Walking Dumbbell Lunges (3 sets x 12 steps per leg)",
+   122→                "Standing Calf Raises (4 sets x 15-20 reps | 1s Hold)",
+   123→                "Hanging Leg Raises (4 sets x 12-15 reps)"
+   124→            ],
+   125→            "track_b": [
+   126→                "Incline Dumbbell Press (4 sets x 8-10 reps | Upper Chest Fill)",
+   127→                "Standing Dumbbell Shoulder Press (3 sets x 8-10 reps)",
+   128→                "Cable Pec Flyes (3 sets x 12-15 reps | Squeeze Center)",
+   129→                "Dumbbell Lateral Raises (4 sets x 15 reps | Strict Control)",
+   130→                "Ab Wheel Rollouts (3 sets x 10-12 reps | Core Bracing)"
+   131→            ],
+   132→            "track_c": [
+   133→                "Weighted Pull-Ups (4 sets x 6-8 reps | V-Taper Lats)",
+   134→                "Barbell or T-Bar Rows (3 sets x 8-10 reps | Mid-Back Thickness)",
+   135→                "Neutral Grip Lat Pulldowns (3 sets x 12 reps)",
+   136→                "Incline Dumbbell Curls (3 sets x 10-12 reps)",
+   137→                "High-to-Low Cable Woodchoppers (3 sets x 15 per side | Serratus Focus)"
+   138→            ],
+   139→            "track_d": [
+   140→    "POSTERIOR CHAIN & LEGS: Romanian Deadlifts - RDLs (4 sets x 8-10 reps | Hamstring Stretch)",
+   141→    "Bulgarian Split Squats (3 sets x 10 reps per leg | Unilateral Balance)",
+   142→    "Lying Leg Curls (3 sets x 12-15 reps)",
+   143→    "Seated Calf Raises (4 sets x 15 reps)",
+   144→    "Weighted Decline Bench Crunches (3 sets x 15 reps)"
+   145→], 
+   146→            "track_e": [
+   147→                "SUPERSET: Barbell Bicep Curls (4x10) + EZ-Bar Skull Crushers (4x10)",
+   148→                "Cable Lateral Raises (4 sets x 15 reps | Capped Delts)",
+   149→                "Incline Hammer Curls (3 sets x 12 reps)",
+   150→                "Tricep Rope Pushdowns (3 sets x 12-15 reps)",
+   151→                "Hanging Knee Raises with Twist (4 sets x 15 reps | Lower Abs)"
+   152→            ],
+   153→            "recovery": [
+   154→                "ITADORI ATHLETIC FLOW: Deep Hip Flexor & Glute Opening (20 min)",
+   155→                "Full-Body Hamstring, T-Spine, & Ankle Mobility Session"
+   156→            ]
+   157→        },
+   158→        "train-like": {
+   159→            "track_a": [ # Day 0 - Monday
+   160→                "BLACK FLASH POWER: Power Cleans or Trap Bar Jump Shrugs (4x3-5)",
+   161→                "Med Ball Rotational Wall Slams (4 sets x 6 reps per side)",
+   162→                "Landmine Punch Presses (4 sets x 6 reps per arm | Punching Drive)",
+   163→                "Weighted Pull-Ups (4 sets x 5 reps | Recoil Absorbing)",
+   164→                "Pallof Press Hold (3 sets x 30s per side | Anti-Rotation)"
+   165→            ],
+   166→            "track_b": [ # Day 1 - Tuesday
+   167→                "SPEED & LEAPING: Max Effort 30m Sprints (5-6 rounds | 2 min rest)",
+   168→                "Depth Jumps to Vertical Jump (4 sets x 4 reps | Explosive)",
+   169→                "Broad Jumps for Distance (3 sets x 5 max-distance jumps)",
+   170→                "Single-Leg Box Jumps (3 sets x 5 reps per leg | Unilateral)",
+   171→                "Med Ball Overhead Backward Throws (4 sets x 5 reps)"
+   172→            ],
+   173→            "track_c": [ # Day 2 - Wednesday
+   174→                "MARTIAL FLOW: Shadowboxing & Level Change Footwork (15 min)",
+   175→                "Heavy Bag Striking Intervals (5 rounds x 3 min | Combos)",
+   176→                "Flying / Clinch Knee Strikes on Bag (4 sets x 10 reps per leg)",
+   177→                "Head Movement & Slip-Bag Reflex Drills (10 min)"
+   178→            ],
+   179→            "track_d": [ # Day 3 - Thursday (REST DAY RESTORATION)
+   180→                "ITADORI ATHLETIC MOBILITY: Deep Hip & Ankle Flow (20-30 min)",
+   181→                "Thoracic Spine, Hamstrings, & Hip Flexor Opening Protocol"
+   182→            ],
+   183→            "track_e": [ # Day 4 - Friday 
+   184→                "JOINT ARMOR: Barbell Front Squats (4 sets x 5 reps | Quad Power)",
+   185→                "Explosive Bulgarian Split Squats (3 sets x 6 reps per leg)",
+   186→                "Romanian Deadlifts - RDLs (4 sets x 8 reps | Posterior Chain)",
+   187→                "Heavy Farmer's Walks (4 rounds x 30m | Grip & Stability)",
+   188→                "Tibialis & Calf Raises (3 sets x 15 reps | Knee Bulletproofing)"
+   189→            ],
+   190→            "track_f": [ # Day 5 - Saturday
+   191→                "CURSE ENERGY CIRCUIT: 4 Rounds Fast (90s Rest between rounds)",
+   192→                "10 Kettlebell Cleans to Press + 15 Plyo Clapping Push-Ups",
+   193→                "10 Heavy Med Ball Slams + 12 Box Jumps + 100m Sprint"
+   194→            ],
+   195→            "recovery": [ # Day 6 - Sunday
+   196→                "Full Recovery System Rest Arc & CNS Reset",
+   197→                "Deep Muscle Tissue Decompression Flow"
+   198→            ]
+   199→        } 
+   200→    },
+   201→    "maki": {
+   202→        "physique": {
+   203→            "track_a": [
+   204→                "CAPPED DELTS & UPPER FRAME: Standing Dumbbell Shoulder Press (4 sets x 8-10 reps)",
+   205→                "Wide-Grip Lat Pulldowns or Assisted Pull-Ups (4 sets x 8-12 reps | Flare Lats)",
+   206→                "Dumbbell Lateral Raises (4 sets x 12-15 reps | Strict Control)",
+   207→                "Incline Dumbbell Press (3 sets x 10-12 reps | Upper Chest Fill)",
+   208→                "Cable Pec Flyes (3 sets x 12-15 reps)"
+   209→            ],
+   210→            "track_b": [
+   211→                "QUAD SWEEP & ATHLETIC LEGS: Barbell Back Squats or Goblet Squats (4 sets x 8-10 reps)",
+   212→                "Leg Press - Low Stance (3 sets x 10-12 reps | Quad Focus)",
+   213→                "Walking Dumbbell Lunges (3 sets x 12 steps per leg)",
+   214→                "Standing Calf Raises (4 sets x 15-20 reps | 1s Top Hold)",
+   215→                "Hanging Knee Raises (4 sets x 15 reps)"
+   216→            ],
+   217→            "track_c": [
+   218→                "BEAST CORE & SERRATUS: High-to-Low Cable Woodchoppers (3 sets x 15 per side)",
+   219→                "Ab Wheel Rollouts (3 sets x 10-12 reps | Deep Bracing)",
+   220→                "SUPERSET: DB Hammer Curls (3x12) + Tricep Rope Pushdowns (3x12-15)",
+   221→                "Plank with Knee-to-Elbow Drives (3 sets x 45 seconds)",
+   222→                "Reverse Wrist Curls (3 sets x 15 reps | Forearm Definition)"
+   223→            ],
+   224→            "track_d": [
+   225→                "3D POSTERIOR BACK & REAR DELTS: Chest-Supported T-Bar Rows (4 sets x 8-10 reps)",
+   226→                "Neutral Grip Cable Rows (3 sets x 10-12 reps)",
+   227→                "Face Pulls (4 sets x 15-20 reps | Rear Delt & Upper Back Posture)",
+   228→                "Cable Lateral Raises (4 sets x 15 reps per arm | Constant Tension)",
+   229→                "Incline Dumbbell Curls (3 sets x 12 reps)"
+   230→            ],
+   231→            "track_e": [
+   232→                "POSTERIOR CHAIN & GLUTE HAM: Romanian Deadlifts - RDLs (4 sets x 8-10 reps)",
+   233→                "Bulgarian Split Squats (3 sets x 10 reps per leg)",
+   234→                "Lying Leg Curls (3 sets x 12-15 reps)",
+   235→                "Decline Bench Crunches (3 sets x 15-20 reps)",
+   236→                "Side Planks (3 sets x 45 seconds per side)"
+   237→            ],
+   238→            "recovery": [
+   239→                "AWAKENED RESTORATION: Deep Fascial Release & Hip Mobility Arc (20 min)",
+   240→                "Thoracic Opening & Shoulder Girdle Decompression",
+   241→                "Diaphragmatic Breathing Rhythm Cycle"
+   242→            ]
+   243→        },
+   244→    
+   245→        "train-like": {
+   246→            "track_a": [
+   247→                "ROTATIONAL TORQUE & WEAPON SWINGING: Trap Bar Deadlifts (4 sets x 3-5 reps | Raw Power)",
+   248→                "Med Ball Rotational Wall Slams (4 sets x 6 reps per side | Core Torque)",
+   249→                "Strict Weighted Pull-Ups (4 sets x 5-6 reps | Heavy Lat Control)",
+   250→                "Landmine Rotational Press (3 sets x 8 reps per side | Core Power Transfer)",
+   251→                "Pallof Press (3 sets x 12 reps per side | Anti-Rotational Stability)"
+   252→            ],
+   253→            "track_b": [
+   254→                "HIGH-ALTITUDE AGILITY & FOOTWORK: Pro Agility Shuttle 5-10-5 (5 rounds | Plant & Turn)",
+   255→                "Depth Jumps to Vertical Jump (4 sets x 4 reps | Explosive Leaping)",
+   256→                "Single-Leg Box Jumps (3 sets x 5 reps per leg)",
+   257→                "40-Meter Max Sprints (5 rounds | Full Neural Velocity)",
+   258→                "Tibialis Raises & Calf Explosions (3 sets x 15 reps | Ankle Bulletproofing)"
+   259→            ],
+   260→            "track_c": [
+   261→                "POLEARM SKILL & REFLEXES: Steel Club or Macebell 360s & Halos (4 sets x 10 per side)",
+   262→                "Bo Staff / Heavy Dowel Slash Drills (20 minutes | High-Speed Cuts & Parries)",
+   263→                "Towel Dead-Hangs (3 sets x Max Time | Leverage Grip Endurance)",
+   264→                "Tennis Ball Reaction & Parry Drills (10 minutes | Spatial Awareness)"
+   265→            ],
+   266→            "track_d": [
+   267→                "UNILATERAL EXPLOSIVENESS & HEAVY CARRIES: Barbell Front Squats (4 sets x 5 reps)",
+   268→                "Bulgarian Split Squats - Explosive Drive (3 sets x 6 reps per leg)",
+   269→                "Heavy Zercher Carries (3 rounds x 30 meters | Combat Load Chassis)",
+   270→                "Farmer's Walks with Fat Grips (4 rounds x 30 meters)",
+   271→                "Hanging Leg Raises with a Twist (3 sets x 12 reps)"
+   272→            ],
+   273→            "track_e": [
+   274→                "CURSED TOOL BATTLE CONDITIONING: CIRCUIT (4 Rounds | 90s Rest Between)",
+   275→                "10 Kettlebell Cleans to Overhead Press + 12 Clapping Push-Ups",
+   276→                "10 Sandbag Ground-to-Overhead Slams + 20m Bear Crawl Sprint",
+   277→                "CIRCUIT FINISHER: 100m Full-Out Sprint"
+   278→            ],
+   279→            "recovery": [
+   280→                "AWAKENED RESTORATION: Deep Full-Body Mobility Flow (20-30 min)",
+   281→                "Hip Flexor, Hamstring & Thoracic Spine Opening",
+   282→                "Diaphragmatic Breathing Rhythm Cycle"
+   283→            ]
+   284→        } 
+   285→    },
+   286→    "tanjiro": {
+   287→        "physique": {
+   288→            "track_a": [
+   289→                "Deadlifts (3 sets x 5 reps | Raw Power)",
+   290→                "Weighted Pull-Ups (4 sets x 6-8 reps)",
+   291→                "Towel Pull-Ups (3 sets x AMRAP | Grip Focus)",
+   292→                "Behind-Back Barbell Wrist Curls (4 sets x 15 reps)",
+   293→                "Plate Pinches (3 sets x Max Time Hold)"
+   294→            ],
+   295→            "track_b": [
+   296→                "Barbell Front or Goblet Squats (4 sets x 10-12 reps)",
+   297→                "Walking Lunges (3 sets x 20 steps total)",
+   298→                "Standing Calf Raises (5 sets x 20-25 reps | 2s Hold)",
+   299→                "Jump Squats (3 sets x 15 reps | Explosive Leg Power)"
+   300→            ],
+   301→            "track_c": [
+   302→                "Weighted Push-Ups (4 sets x 10-12 reps)",
+   303→                "Overhead Dumbbell Press (3 sets x 8-10 reps)",
+   304→                "Dip Station Dips (3 sets x 10-12 reps)",
+   305→                "Hanging Leg Raises (4 sets x 12-15 reps | Controlled)",
+   306→                "Ab Wheel Rollouts (3 sets x 10 reps)"
+   307→            ],
+   308→            "track_d": [
+   309→                "SHRED CIRCUIT: 4 Rounds (Rest 60s between rounds)",
+   310→                "Pull-Ups (10 reps) + Clapping Push-Ups (12 reps)",
+   311→                "Fast Bodyweight Squats (20 reps) + Knee Tucks (15 reps)",
+   312→                "Burpees Finisher (10 reps)"
+   313→            ],
+   314→            "track_e": [
+   315→                "CHARCOAL CARRIER: Heavy Farmer's Walks (4 rounds x 50m)",
+   316→                "Zercher Carries - Sandbag or Barbell (3 rounds x 30m)",
+   317→                "Weighted Russian Twists (3 sets x 20 reps per side)",
+   318→                "Plank with Protraction (3 sets x 60s Hold | Serratus Focus)"
+   319→            ],
+   320→            "recovery": [
+   321→                "Deep Lower Body Stretching (Hamstrings, Hip Flexors, Calves)",
+   322→                "Thoracic Spine & Shoulder Mobility Flow (20 min)",
+   323→                "Active Recovery Walk & Breathwork Station"
+   324→            ]
+   325→        }, 
+   326→        "train-like": {
+   327→            "track_a": [
+   328→                "TOTAL CONCENTRATION: Box Breathing Warm-Up (5 min)",
+   329→                "Hindu Push-Ups (4 sets x 15-20 reps | Fluid Spine Power)",
+   330→                "Dead-stop Pull-Ups (4 sets x 8-12 reps | Full Extension)",
+   331→                "Parallel Bar Dips (3 sets x 15 reps)",
+   332→                "Hollow Body Holds (4 sets x 45s | Midsection Rigidity)"
+   333→            ],
+   334→            "track_b": [
+   335→                "MOUNTAIN AGILITY: Footwork Drills (15 min Non-Stop)",
+   336→                "Suicide Sprints - 30yd Shuttle (5 rounds | Low Center)",
+   337→                "Single-Leg Balance Ball Toss (3 sets x 1 min per leg)",
+   338→                "Lateral Bounds / Skater Hops (4 sets x 20 total reps)"
+   339→            ],
+   340→            "track_c": [
+   341→                "CONSTANT STAMINA: Incline Run or Stair Climb (45-60 min)",
+   342→                "THE RULE: Strict Nasal-Only Breathing (Build CO2 Tolerance)"
+   343→            ],
+   344→            "track_d": [
+   345→                "HINDU SQUATS: Rhythmic Bodyweight (4 sets x 30-40 reps)",
+   346→                "Jump Squats / Power Jumps (3 sets x 15 reps | Explosive Hip)",
+   347→                "Walking Lunges (4 sets x 24 steps total | Endurance)",
+   348→                "Towel Dead-Hangs (3 sets x Max Time | Sword Retention Grip)"
+   349→            ],
+   350→            "track_e": [
+   351→                "WEAPON FLOW: Overhead Slashes (200 reps | 4 sets of 50)",
+   352→                "WEAPON FLOW: Diagonal Slashes (200 reps | Core Rotational)",
+   353→                "Reflex Ball Headband Kit Training (10-15 min Continuous)"
+   354→            ],
+   355→            "track_f": [
+   356→                "FINAL SELECTION CIRCUIT: 4-5 Rounds (90s Rest between rounds)",
+   357→                "400m Run + 15 Burpees + 20 Mountain Climbers",
+   358→                "15 Push-Ups + 15 Jump Squats"
+   359→            ],
+   360→            "recovery": [
+   361→                "Diaphragmatic Breathing Meditation & Belly Control (10 min)",
+   362→                "Full-Body Flexibility Flow - T-Spine, Hips, Hamstrings (30 min)"
+   363→            ]
+   364→        } 
+   365→    },
+   366→    "tengen": {
+   367→        "physique": {
+   368→            "track_a": [
+   369→                "FLASHY CHEST DENSITY: Incline Dumbbell Press (4 sets x 8-10 reps)",
+   370→                "Flat Barbell Bench Press (3 sets x 8-12 reps)",
+   371→                "Chest-Supported T-Bar Row (3 sets x 10-12 reps)",
+   372→                "SUPERSET: DB Hammer Curls + Overhead Ext (4 sets x 10/12 reps)",
+   373→                "Cable Bicep Curls (3 sets x 12-15 reps | Last set Drop-Set)"
+   374→            ],
+   375→            "track_b": [
+   376→                "GOD OF FESTIVITIES DELTS: Seated Dumbbell Shoulder Press (4 sets x 8-10 reps)",
+   377→                "Incline Smith Machine Press (3 sets x 10-12 reps)",
+   378→                "Dumbbell Lateral Raises (4 sets x 12-15 reps | Strict Form)",
+   379→                "Cable Pec Flyes (3 sets x 12-15 reps | Deep Stretch)",
+   380→                "Tricep Rope Pushdowns (4 sets x 12-15 reps | 1s Hold)"
+   381→            ],
+   382→            "track_c": [
+   383→                "SOUND HASHIRA GUNS: Barbell Bicep Curls (4 sets x 8-10 reps)",
+   384→                "EZ-Bar Skull Crushers (4 sets x 10-12 reps)",
+   385→                "SUPERSET: Cable Lat Raises + Behind-Back Wrist Curls (4 sets x 15/20 reps)",
+   386→                "Dumbbell Incline Hammer Curls (3 sets x 12 reps)",
+   387→                "Tricep Overhead Cable Extensions (3 sets x 12-15 reps)"
+   388→            ],
+   389→            "track_d": [
+   390→                "WIDE LATS & BACK THICKNESS: Heavy Weighted Pull-Ups (4 sets x 6-8 reps)",
+   391→                "Neutral Grip Lat Pulldown (3 sets x 10-12 reps | Squeeze Lats)",
+   392→                "Barbell Bent-Over Rows (4 sets x 8-10 reps)",
+   393→                "Dumbbell Shrugs (4 sets x 12-15 reps | Squeeze Top)",
+   394→                "Face Pulls (3 sets x 15-20 reps | Rear Delts & Traps)"
+   395→            ],
+   396→            "track_e": [
+   397→                "EXPLOSIVE SHINOBI LEGS: Barbell Back Squats or Hack Squats (4 sets x 8-10 reps)",
+   398→                "Romanian Deadlifts - RDLs (3 sets x 10 reps | Posterior Chain)",
+   399→                "Dumbbell Walking Lunges (3 sets x 12 steps per leg)",
+   400→                "Standing Calf Raises (4 sets x 15 reps)",
+   401→                "Hanging Leg Raises (4 sets x 12-15 reps | Core Bracing)"
+   402→            ],
+   403→            "recovery": [
+   404→                "FLASHY RESTORATION: Deep Full-Body Muscle Stretching & Joint Decompression (20 min)",
+   405→                "Mobility Arc Recovery Drill",
+   406→                "Diaphragmatic Breathing Rhythm Cycle"
+   407→            ],
+   408→        },
+   409→        "train-like": {
+   410→            "track_a": [
+   411→                "FLASHY AGILITY & SPEED: Power Cleans (4 sets x 3-5 reps | 2-3 min rest)",
+   412→                "Med Ball Rotational Slams (4 sets x 8 reps per side)",
+   413→                "Landmine Press & Pivot (3 sets x 8 reps per side)",
+   414→                "Weighted Pull-Ups (4 sets x 6 reps | Heavy Pulling)",
+   415→                "Pallof Press (3 sets x 12 reps per side | Core Stability)"
+   416→            ],
+   417→            "track_b": [
+   418→                "EXPLOSIVE SHINOBI POWER: Front Squats (4 sets x 5 reps | High Core Demand)",
+   419→                "Heavy Farmer's Walks (4 rounds x 40 meters | Grip Focus)",
+   420→                "Kettlebell Swings (3 sets x 15 reps | Posterior Snap)",
+   421→                "Z Press - Seated on Floor (3 sets x 8 reps | Pure Shoulders)",
+   422→                "Hanging Leg Raises with a Twist (3 sets x 12 reps)"
+   423→            ],
+   424→            "track_c": [
+   425→                "SHINOBI SPEED DRILLS: 40m Max-Effort Sprints (6-8 rounds)",
+   426→                "Depth Jumps into Broad Jump (4 sets x 5 reps | Explosive)",
+   427→                "Lateral Box Jumps (3 sets x 8 reps per side)",
+   428→                "Single-Leg Bounds (3 sets x 15 yards per leg)",
+   429→                "Med Ball Overhead Backward Throws (4 sets x 5 reps)"
+   430→            ],
+   431→            "track_d": [
+   432→                "RESONANCE COMBAT CIRCUIT: Kettlebell Swings (4 sets x 15 reps)",
+   433→                "Band-Resisted Sprints (4 sets x 15 meters)",
+   434→                "Zercher Squat Explosions (4 sets x 6 reps)",
+   435→                "Overhead Slam Ball (4 sets x 10 reps)",
+   436→                "Ab Wheel Rollouts (3 sets x 10 reps)"
+   437→            ],
+   438→            "track_e": [
+   439→                "MAXIMUM VELOCITY & STRENGTH: Depth Jumps to Sprint (4 sets x 4 reps)",
+   440→                "Push Press (4 sets x 5 reps)",
+   441→                "Behind-Back Wrist Curls (4 sets x 20 reps | Explosive Grip)",
+   442→                "Decline Crunches with Twist (3 sets x 15 reps)"
+   443→            ],
+   444→            "recovery": [
+   445→                "Light Yoga Flow & Joint Decompression (20-30 min)",
+   446→                "Deep Shinobi Stretching (Hamstrings, Hip Flexors, Calves)",
+   447→                "Tactical Stance Work & Flow Recovery Drill"
+   448→            ]
+   449→        }
+   450→    },
+   451→    "inosuke": {
+   452→        "physique": {
+   453→            "track_a": [
+   454→                "Incline Dumbbell Bench Press (4 sets x 8-10 reps | 2 min rest)",
+   455→                "Flat Barbell Bench Press (3 sets x 8-12 reps)",
+   456→                "Standing Overhead Barbell Press - OHP (3 sets x 8 reps)",
+   457→                "High-to-Low Cable Pec Flyes (4 sets x 12-15 reps | Sharp Pec Line)",
+   458→                "Dumbbell Lateral Raises (4 sets x 15 reps | Pump Focus)"
+   459→            ],
+   460→            "track_b": [
+   461→                "Heavy Barbell Shrugs (4 sets x 10-12 reps | 1s Trap Hold)",
+   462→                "Overhand Barbell Rows (4 sets x 8-10 reps)",
+   463→                "Chest-Supported Dumbbell Rows (3 sets x 12 reps | Deep Squeeze)",
+   464→                "Neutral Grip Lat Pulldown (3 sets x 10-12 reps)",
+   465→                "Face Pulls (4 sets x 15-20 reps | Rear Delt Health)"
+   466→            ],
+   467→            "track_c": [
+   468→                "BEAST MIDSECTION: Weighted Russian Twists (4 sets x 20 reps per side)",
+   469→                "Hanging Leg Raises (4 sets x 12-15 reps | Controlled)",
+   470→                "Ab Wheel Rollouts or Planks (3 sets x Max Effort)",
+   471→                "SUPERSET: Barbell Bicep Curls (4x10) + Cable Tricep Extensions (4x12)",
+   472→                "Hammer Curls (3 sets x 12 reps | Thick Forearms)"
+   473→            ],
+   474→            "track_d": [
+   475→                "Weighted Dips (4 sets x 8-10 reps | Lower Pec Focus)",
+   476→                "Dumbbell Incline Flyes (3 sets x 12 reps)",
+   477→                "Seated Dumbbell Shoulder Press (3 sets x 10 reps)",
+   478→                "Cable Lateral Raises (4 sets x 15 reps | Constant Tension)",
+   479→                "Push-Ups Finisher (3 sets x AMRAP | Maximum Flush)"
+   480→            ],
+   481→            "track_e": [
+   482→                "Wide-Grip Pull-Ups (4 sets x 8-12 reps | Back Width)",
+   483→                "Single-Arm Dumbbell Row (3 sets x 10 reps per arm)",
+   484→                "Dumbbell Shrugs with Forward Lean (3 sets x 15 reps)",
+   485→                "Reverse Dumbbell Flyes (4 sets x 15 reps | Rear Delts)",
+   486→                "Incline Dumbbell Curls (3 sets x 12 reps)"
+   487→            ],
+   488→            "track_f": [
+   489→                "DYNAMIC OBLIQUES: Hanging Knee Raises with Side Twist (4x12 per side)",
+   490→                "Cable Woodchoppers (3 sets x 15 reps per side)",
+   491→                "Behind-the-Back Wrist Curls (4 sets x 15-20 reps | Vascular Forearms)",
+   492→                "Standing Calf Raises (5 sets x 20 reps | Slow Tempo)"
+   493→            ],
+   494→            "recovery": [
+   495→                "INOSUKE FLEXIBILITY: Deep Static Stretching Flow (20-30 min)",
+   496→                "Spine Decompression, Hip Openers, & Shoulder Mobility Flow"
+   497→            ]
+   498→        }, 
+   499→        
+   500→        "train-like": {
+   501→            "track_a": [
+   502→                "PRIMAL LOCOMOTION: Bear Crawls (4 rounds x 30m | Low Hips)",
+   503→                "Crab Walks (3 rounds x 20m | Shoulder & Hip Focus)",
+   504→                "Frogger Hops - Lateral & Forward (3 sets x 15 reps)",
+   505→                "Directional Reactive Sprints (6 rounds x 20m | Instantly Adjust)"
+   506→            ],
+   507→            "track_b": [
+   508→                "HYPER-MOBILITY: Bridge Wall Walks (3 sets x 4-6 reps)",
+   509→                "Deep Cossack Squats (3 sets x 10 reps per side | Deep Sink)",
+   510→                "Skin-the-Cat on Gymnastic Rings (3 sets x 5 reps | Shoulder Mobility)",
+   511→                "Active Floor Spine Decompression & Twists (10 min Continuous)"
+   512→            ],
+   513→            "track_c": [
+   514→                "BEAST STRIKING: Med Ball Rotational Throws (4 sets x 8 reps per side)",
+   515→                "Landmine Rainbows / Twists (3 sets x 10 reps total | Core Torque)",
+   516→                "Kettlebell Windmills (3 sets x 5 reps per side | Deep Obliques)",
+   517→                "Sledgehammer Tire Slams or Mace Swings (4 sets x 1 min Continuous)"
+   518→            ],
+   519→            "track_d": [
+   520→                "MULTI-PLANAR STRENGTH: Sandbag Cleans & Throws (4 sets x 6 reps)",
+   521→                "Heavy Farmer's Walks with Fat Grips (4 rounds x 40m | Wild Grip)",
+   522→                "Alternating Commando Grip Pull-Ups (4 sets x AMRAP)",
+   523→                "Zercher Squats - Barbell or Object (3 sets x 8 reps | Core Bracing)"
+   524→            ],
+   525→            "track_e": [
+   526→                "SPATIAL PERCEPTION: Low-Stance Shadow Sparring (20 min Dual Flow)",
+   527→                "Tennis Ball Blind-Drop Drill (10 min Auditory Perception Focus)",
+   528→                "Sprawl Drills to Low Athletic Stance (3 sets x 1 min)"
+   529→            ],
+   530→            "track_f": [
+   531→                "MOUNT FUJIKASANE CIRCUIT: 4 Brutal Rounds (2 min Rest between rounds)",
+   532→                "20m Fast Bear Crawl + 10 Sandbag Ground-to-Overhead",
+   533→                "15 Bodyweight Jump Squats + 50m Full Out Sprint"
+   534→            ],
+   535→            "recovery": [
+   536→                "Passive Stretching Flow - Long 2 min Holds (30 min)",
+   537→                "Deep Oblique, Lat, & Forearm Tissue Recovery Foam Roll"
+   538→            ]
+   539→        } 
+   540→    },
+   541→    "deku": {
+   542→        "physique": {
+   543→            "track_a": [
+   544→                "CAPPED DELTS & FULL CHEST: Incline Dumbbell Bench Press (4 sets x 8-10 reps)",
+   545→                "Flat Barbell Bench Press (3 sets x 8-10 reps)",
+   546→                "Standing Dumbbell Overhead Press (3 sets x 8-10 reps | Mass Focus)",
+   547→                "Dumbbell Lateral Raises (4 sets x 12-15 reps | Strict Form)",
+   548→                "Dips - Weighted or Bodyweight (3 sets x 10-12 reps | Lower Chest Separation)"
+   549→            ],
+   550→            "track_b": [
+   551→                "THICK LATS & FOREARM DENSITY: Weighted Pull-Ups (4 sets x 6-8 reps | Drive Elbows Down)",
+   552→                "Barbell Bent-Over Rows (3 sets x 8-10 reps | Mid-Back Mass)",
+   553→                "Neutral Grip Lat Pulldown (3 sets x 10-12 reps)",
+   554→                "Behind-the-Back Barbell Wrist Curls (4 sets x 15-20 reps | Forearm Density)",
+   555→                "Reverse Barbell Curls (3 sets x 12-15 reps | Brachioradialis)"
+   556→            ],
+   557→            "track_c": [
+   558→                "SHOOT STYLE QUADS & CALVES: Barbell Back Squats (4 sets x 8-10 reps | Deep ROM)",
+   559→                "Leg Press - Low & Narrow Stance (3 sets x 10-12 reps | Quad Focus)",
+   560→                "Walking Dumbbell Lunges (3 sets x 12 steps per leg)",
+   561→                "Standing Calf Raises (5 sets x 15-20 reps | 1s Top Hold)",
+   562→                "Hanging Leg Raises (4 sets x 12-15 reps)"
+   563→            ],
+   564→            "track_d": [
+   565→                "ARM DENSITY & CORE DETAIL: SUPERSET: Barbell Bicep Curls (4x10) + Skull Crushers (4x10)",
+   566→                "Cable Lateral Raises (4 sets x 15 reps)",
+   567→                "Incline Dumbbell Hammer Curls (3 sets x 12 reps | Arm Width)",
+   568→                "Tricep Overhead Cable Extension (3 sets x 12-15 reps)",
+   569→                "High-to-Low Cable Woodchoppers (3 sets x 15 per side | Serratus Detail)",
+   570→                "Ab Wheel Rollouts (3 sets x 10-12 reps)"
+   571→            ],
+   572→            "track_e": [
+   573→                "POSTERIOR CHAIN & ETCHED ABS: Romanian Deadlifts - RDLs (4 sets x 8-10 reps)",
+   574→                "Bulgarian Split Squats (3 sets x 10 reps per leg)",
+   575→                "Lying Leg Curls (3 sets x 12-15 reps)",
+   576→                "Weighted Decline Bench Crunches (4 sets x 15 reps)",
+   577→                "Plank Holds (3 sets x 60 seconds)"
+   578→            ],
+   579→            "recovery": [
+   580→                "ONE FOR ALL RESTORATION: Deep Fascial Mobility Arc & Lower Limb Decompression (20 min)",
+   581→                "Thoracic & Shoulder Girdle Opening",
+   582→                "Diaphragmatic Breathing Rhythm Cycle"
+   583→            ]
+   584→        }, 
+   585→    
+   586→        "train-like": {
+   587→            "track_a": [
+   588→                "DAGOBAH BEACH HEAVY LABOR: Zercher Squats (4 sets x 6 reps | Core & Upper Back Load)",
+   589→                "Sandbag / Med Ball Ground-to-Overhead (4 sets x 8 reps | Grounded Drive)",
+   590→                "Heavy Farmer's Walks (4 rounds x 40 meters | Unyielding Grip)",
+   591→                "Bear Hug Sandbag Carries (3 rounds x 50 meters | Thoracic Endurance)",
+   592→                "Sled Pushes or Tire Flips (4 sets x 30 meters | Pure Leg Drive)"
+   593→            ],
+   594→            "track_b": [
+   595→                "SHOOT STYLE KINETIC PLYOS: Depth Jumps to Max Vertical (4 sets x 4 reps | Impact Absorption)",
+   596→                "Single-Leg Distance Bounds (3 sets x 20 yards | Landing Stability)",
+   597→                "Med Ball Rotational Wall Slams (4 sets x 6 reps per side | Hip Torque)",
+   598→                "30-Meter Max-Effort Sprints (5 rounds | Full Neural Speed)",
+   599→                "Tibialis & Calf Explosions (3 sets x 15 reps | Ankle Bulletproofing)"
+   600→            ],
+   601→            "track_c": [
+   602→                "UPPER BODY RECOIL ARMOR: Power Cleans (4 sets x 3-5 reps | Explosive Extension)",
+   603→                "Strict Weighted Pull-Ups (4 sets x 5 reps | Lat Armor)",
+   604→                "Overhead KB/DB Push Press (4 sets x 6 reps | Kinetic Chain Drive)",
+   605→                "Towel Dead-Hangs (3 sets x Max Time | Grip Endurance)",
+   606→                "Pallof Press with Rotation (3 sets x 10 reps per side)"
+   607→            ],
+   608→            "track_d": [
+   609→                "UNILATERAL EXPLOSIVENESS & BULLETPROOFING: Barbell Front Squats (4 sets x 5 reps)",
+   610→                "Explosive Bulgarian Split Squats (3 sets x 5 reps per leg | Floor Drive)",
+   611→                "Nordic Hamstring Curls or Heavy RDLs (3 sets x 8 reps | Hamstring Armor)",
+   612→                "Landmine Press & Pivot (3 sets x 8 reps per arm | Punch Translation)",
+   613→                "Hanging Leg Raises with a Twist (3 sets x 12 reps)"
+   614→            ],
+   615→            "track_e": [
+   616→                "OFA THRESHOLD CIRCUIT: COMPLEX (4 Rounds | 90-120s Rest Between)",
+   617→                "400-Meter Fast Run + 15 Burpee Box Jump-Overs",
+   618→                "10 Heavy Sandbag Slams + 20m Bear Crawl Sprint",
+   619→                "CIRCUIT FINISHER: Full Neural Recovery Cycle"
+   620→            ],
+   621→            "recovery": [
+   622→                "ONE FOR ALL RESTORATION: Diaphragmatic Breathing & Mobility Flow (20-30 min)",
+   623→                "Hip Flexor, Hamstring & Ankle Decompression",
+   624→                "Shoulder Girdle Opening & Recovery Rhythm"
+   625→            ]
+   626→        } 
+   627→    },
+   628→    "bakugo": {
+   629→        "physique": {
+   630→            "track_a": [
+   631→                "3D DELTOIDS & LAT FLARE: Seated Dumbbell Shoulder Press (4 sets x 8-10 reps)",
+   632→                "Weighted Wide-Grip Pull-Ups (4 sets x 6-8 reps | Flare Lats)",
+   633→                "Dumbbell Lateral Raises (5 sets x 12-15 reps | Strict Control)",
+   634→                "Behind-the-Back Cable Lateral Raises (3 sets x 15 per side | Continuous Tension)",
+   635→                "Incline Dumbbell Flyes (3 sets x 12 reps | Upper Chest Stretch)"
+   636→            ],
+   637→            "track_b": [
+   638→                "ARMOR PLATE PECS & TRICEPS: Incline Smith Machine Bench Press (4 sets x 8-10 reps)",
+   639→                "Flat Dumbbell Bench Press (3 sets x 8-10 reps)",
+   640→                "High-to-Low Cable Pec Flyes (4 sets x 12-15 reps | Lower Chest Etching)",
+   641→                "Weighted Dips (3 sets x 8-10 reps | Tricep & Chest Density)",
+   642→                "Overhead Rope Tricep Extensions (4 sets x 12-15 reps | Long Head Focus)"
+   643→            ],
+   644→            "track_c": [
+   645→                "EXPLOSION RECOIL TRAPS & BACK: Barbell Shrugs (4 sets x 10-12 reps | 2s Top Hold)",
+   646→                "Overhand Barbell Bent-Over Rows (4 sets x 8-10 reps)",
+   647→                "Chest-Supported T-Bar Rows (3 sets x 10-12 reps | Mid-Back Squeeze)",
+   648→                "Reverse Pec Deck (4 sets x 15 reps | 3D Rear Delts)",
+   649→                "Face Pulls (3 sets x 15-20 reps)"
+   650→            ],
+   651→            "track_d": [
+   652→                "FOREARM DENSITY & SERRATUS: SUPERSET: Barbell Bicep Curls (4x10) + Skull Crushers (4x10)",
+   653→                "Behind-the-Back Barbell Wrist Curls (4 sets x 15-20 reps | Forearm Mass)",
+   654→                "Incline Dumbbell Hammer Curls (3 sets x 12 reps | Brachialis Focus)",
+   655→                "High-to-Low Cable Woodchoppers (3 sets x 15 per side | Serratus Detail)",
+   656→                "Ab Wheel Rollouts (3 sets x 10-12 reps)"
+   657→            ],
+   658→            "track_e": [
+   659→                "ATHLETIC BASE & OBLIQUE DETAIL: Barbell Back Squats or Hack Squats (4 sets x 8-10 reps)",
+   660→                "Romanian Deadlifts - RDLs (3 sets x 10 reps | Hamstring & Glute Sweep)",
+   661→                "Walking Dumbbell Lunges (3 sets x 12 steps per leg)",
+   662→                "Standing Calf Raises (4 sets x 15-20 reps)",
+   663→                "Hanging Knee Raises with Side Twist (4 sets x 15 reps | Oblique Carve)"
+   664→            ],
+   665→            "recovery": [
+   666→                "EXPLOSIVE RESTORATION: Upper Body Decompression & Shoulder Girdle Opening (20 min)",
+   667→                "Thoracic Spine & Wrist Flexor Mobility Arc",
+   668→                "Diaphragmatic Breathing Rhythm Cycle"
+   669→            ]
+   670→        }, 
+   671→    
+   672→        "train-like": {
+   673→            "track_a": [
+   674→                "BALLISTIC POWER & RECOIL: Med Ball Chest Pass Slams (4 sets x 6 reps | Catch & Recoil)",
+   675→                "Barbell Push Press (4 sets x 5 reps | Lower-to-Upper Kinetic Drive)",
+   676→                "Speed Bench Press - Dynamic Effort (4 sets x 3 reps @ 50-60% 1RM)",
+   677→                "Plyometric / Clapping Push-Ups (3 sets x 6-8 reps | Eccentric Absorption)",
+   678→                "Heavy KB Overhead Carries (3 rounds x 30 meters | Shoulder Armor)"
+   679→            ],
+   680→            "track_b": [
+   681→                "HOWITZER AGILITY & REDIRECTION: Pro Agility Shuttle 5-10-5 (5 rounds | Hard Plant)",
+   682→                "Depth Jumps into Broad Jump (4 sets x 4 reps | Immediate Explode)",
+   683→                "Lateral Bounds / Skater Hops (3 sets x 8 reps per side)",
+   684→                "30-Meter Max-Effort Sprints (5 rounds | Full Neural Speed)",
+   685→                "Tibialis & Calf Raises (3 sets x 15 reps | Ankle Bulletproofing)"
+   686→            ],
+   687→            "track_c": [
+   688→                "HOWITZER ROTATIONAL TORQUE: Heavy Med Ball Rotational Wall Slams (4 sets x 6 per side)",
+   689→                "Landmine Rotational Twists / Rainbows (3 sets x 8 reps per side | Core Bracing)",
+   690→                "Wrist Roller - Flexion & Extension (4 sets x Up/Down | Recoil Armor)",
+   691→                "Heavy Mace / Steel Club 360s (3 sets x 10 reps per side | Shoulder Leverage)",
+   692→                "Pallof Press (3 sets x 12 reps per side)"
+   693→            ],
+   694→            "track_d": [
+   695→                "LOWER BODY PLYOS & SHOCK ABSORPTION: Power Cleans or Jump Shrugs (4 sets x 3-5 reps)",
+   696→                "Barbell Front Squats (4 sets x 5 reps | Quad Drive)",
+   697→                "Explosive Single-Leg Box Jumps (3 sets x 4 reps per leg)",
+   698→                "Nordic Hamstring Curls or Heavy RDLs (3 sets x 8 reps | Deceleration Shield)",
+   699→                "Hanging Leg Raises with a Twist (3 sets x 12 reps)"
+   700→            ],
+   701→            "track_e": [
+   702→                "STUN GRENADE CIRCUIT: COMPLEX (4 Rounds | 90-120s Rest Between)",
+   703→                "10 Heavy Med Ball Overhead Slams + 10 DB Thrusters",
+   704→                "15 Plyo Push-Ups + 20m Bear Crawl Sprint",
+   705→                "CIRCUIT FINISHER: 100m Full-Out Sprint"
+   706→            ],
+   707→            "recovery": [
+   708→                "EXPLOSIVE RESTORATION: Wrist, Shoulder & Thoracic Mobility Flow (20-30 min)",
+   709→                "Band Shoulder Dislocates & Wrist Extension/Flexion Arc",
+   710→                "Diaphragmatic Breathing Rhythm Cycle"
+   711→            ]
+   712→        } 
+   713→    },
+   714→    "all_might": {
+   715→        "physique": {
+   716→            "track_a": [
+   717→                "BARREL CHEST & UPPER PECS: Incline Barbell Bench Press (4 sets x 6-8 reps | Heavy Load)",
+   718→                "Flat Dumbbell Bench Press (4 sets x 8-10 reps)",
+   719→                "Weighted Dips (3 sets x 8-10 reps | Forward Lean for Pecs)",
+   720→                "Incline Dumbbell Flyes (3 sets x 10-12 reps | Deep Stretch)",
+   721→                "Low-to-High Cable Pec Flyes (3 sets x 12-15 reps)"
+   722→            ],
+   723→            "track_b": [
+   724→                "WIDE LAT SWEEP & TRAP MASS: Weighted Pull-Ups (4 sets x 6-8 reps)",
+   725→                "Barbell Bent-Over Rows (4 sets x 8-10 reps | Mid-Back Thickness)",
+   726→                "Wide Grip Lat Pulldowns (3 sets x 10-12 reps)",
+   727→                "Barbell Shrugs (4 sets x 8-10 reps | 2s Top Squeeze)",
+   728→                "Face Pulls (4 sets x 15 reps)"
+   729→            ],
+   730→            "track_c": [
+   731→                "CANNONBALL DELTS & TRAPS: Standing Barbell Overhead Press (4 sets x 6-8 reps)",
+   732→                "Seated Dumbbell Shoulder Press (3 sets x 8-10 reps)",
+   733→                "Dumbbell Lateral Raises (5 sets x 12-15 reps | Side Delt Width)",
+   734→                "Dumbbell Shrugs - Slight Forward Lean (3 sets x 12-15 reps)",
+   735→                "Reverse Pec Deck (4 sets x 12-15 reps | Rear Delt Caps)"
+   736→            ],
+   737→            "track_d": [
+   738→                "HORSESHOE TRICEPS & BICEP PEAKS: SUPERSET: Heavy Barbell Curls (4x8-10) + Skull Crushers (4x8-10)",
+   739→                "Incline Dumbbell Curls (3 sets x 10-12 reps)",
+   740→                "Overhead Cable Tricep Extensions (3 sets x 10-12 reps)",
+   741→                "Hammer Curls (3 sets x 12 reps | Brachialis Focus)",
+   742→                "Behind-the-Back Wrist Curls (4 sets x 15 reps | Forearm Mass)"
+   743→            ],
+   744→            "track_e": [
+   745→                "HEAVY LEGS & ARMORED CORE: Barbell Back Squats (4 sets x 6-8 reps | Heavy Load)",
+   746→                "Leg Press (3 sets x 10-12 reps)",
+   747→                "Romanian Deadlifts - RDLs (3 sets x 8-10 reps | Posterior Chain)",
+   748→                "Standing Calf Raises (5 sets x 15-20 reps)",
+   749→                "Heavy Weighted Decline Crunches (4 sets x 12-15 reps)",
+   750→                "Ab Wheel Rollouts (3 sets x 10-12 reps)"
+   751→            ],
+   752→            "recovery": [
+   753→                "SYMBOL OF PEACE RESTORATION: Full Body Decompression & Thoracic Mobility Arc (20 min)",
+   754→                "Pectoral & Shoulder Girdle Opening",
+   755→                "Diaphragmatic Breathing Rhythm Cycle"
+   756→            ]
+   757→        
+   758→        },
+   759→        "train-like": {
+   760→            "track_a": [
+   761→                "STRUCTURAL POWER & HEAVY PULLING: Conventional Barbell Deadlifts (4 sets x 3-5 reps | Raw Power)",
+   762→                "Power Cleans (4 sets x 3 reps | Explosive Extension)",
+   763→                "Weighted Chin-Ups (4 sets x 5 reps | Heavy Upper Back)",
+   764→                "Heavy Barbell Shrugs (4 sets x 8 reps | Neck Protection Trap Armor)",
+   765→                "Max Load Farmer's Walks (4 rounds x 30 meters | Crushing Grip)"
+   766→            ],
+   767→            "track_b": [
+   768→                "SHOCKWAVE OVERHEAD PRESSING: Standing Barbell Push Press or Log Press (4 sets x 3-5 reps)",
+   769→                "Heavy Barbell Bench Press (4 sets x 5 reps | Raw Chest & Tricep Power)",
+   770→                "Med Ball Chest Pass Slams (4 sets x 6 reps | Explosive Horizontal Force)",
+   771→                "Heavy KB Overhead Carries (3 rounds x 30 meters per arm | Shoulder Armor)",
+   772→                "Heavy Weighted Dips (3 sets x 6-8 reps)"
+   773→            ],
+   774→            "track_c": [
+   775→                "TEXAS SMASH UNYIELDING CHASSIS: Heavy Zercher Squats or Carries (4 sets x 5 reps / 30m)",
+   776→                "Sandbag Ground-to-Overhead Slams (4 sets x 6 reps | Awkward Load Launch)",
+   777→                "Bear-Hug Sandbag Carries (3 rounds x 40 meters | Thoracic Rigidity)",
+   778→                "Heavy Sled Pushes or Tire Flips (4 sets x 30 meters | Grounded Leg Drive)"
+   779→            ],
+   780→            "track_d": [
+   781→                "LOWER BODY FORCE & GROUND DRIVE: Heavy Barbell Back Squats (4 sets x 5 reps | Deep ROM)",
+   782→                "Trap Bar Jump Shrugs / Jump Squats (3 sets x 5 reps | Triple Extension)",
+   783→                "Romanian Deadlifts - RDLs (3 sets x 8 reps | Posterior Chain)",
+   784→                "Standing Calf Explosions (4 sets x 12 reps | Ankle Stiffness)",
+   785→                "Heavy Ab Wheel Rollouts (3 sets x 10 reps)"
+   786→            ],
+   787→            "track_e": [
+   788→                "CAROLINA SMASH ENGINE: COMPLEX (4 Rounds | 2 min Rest Between)",
+   789→                "5 Heavy Barbell Clean & Presses + 10 Heavy Sandbag Slams",
+   790→                "15 Box Jumps + 50m Heavy Sled Push or Farmer Walk",
+   791→                "CIRCUIT FINISHER: Full Recovery Rhythm Reset"
+   792→            ],
+   793→            "recovery": [
+   794→                "SYMBOL OF PEACE RESTORATION: Deep Thoracic Spine Extension & Hip Mobility (20-30 min)",
+   795→                "Pectoral & Shoulder Girdle Mobility Arc",
+   796→                "Diaphragmatic Breathing Rhythm Cycle"
+   797→            ]
+   798→        }
+   799→} 
+   800→} 
+   801→
+   802→
+   803→def resolve_character_key(profile_data):
+   804→    selected_character = profile_data.get("selectedCharacter", "").lower()
+   805→    character_aliases = {
+   806→        "yuji": "itadori",
+   807→        "itadori": "itadori",
+   808→        "toji": "toji",
+   809→        "maki": "maki",
+   810→        "tanjiro": "tanjiro",
+   811→        "tengen": "tengen",
+   812→        "inosuke": "inosuke",
+   813→        "izuku": "deku",
+   814→        "deku": "deku",
+   815→        "bakugo": "bakugo",
+   816→        "katsuki": "bakugo",
+   817→        "all": "all-might",
+   818→        "all-might": "all-might",
+   819→    }
+   820→
+   821→    first_token = selected_character.split(" ")[0] if selected_character else ""
+   822→    return character_aliases.get(first_token, "toji")
+   823→
+   824→
+   825→STRUCTURAL_REPLACEMENTS = {
+   826→    "bench": "Incline Dumbbell Bench Press",
+   827→    "press": "Machine Chest Press",
+   828→    "pull": "Lat Pulldowns (Adjustable Load)",
+   829→    "row": "Chest-Supported Cable Rows",
+   830→    "squat": "Leg Presses",
+   831→    "deadlift": "Hip Thrusts",
+   832→    "lunge": "Step-Ups",
+   833→    "jump": "Low-Impact Step-Ups",
+   834→    "sled": "Incline Treadmill March",
+   835→    "curl": "Cable Hammer Curls",
+   836→    "carry": "Suitcase Carries",
+   837→    "core": "Dead Bug Core Holds",
+   838→}
+   839→
+   840→MUSCLE_FINISHERS = {
+   841→    "arms": "Barbell Spider Curls super-setted with Tricep Pushdowns",
+   842→    "chest": "Cable Flyes super-setted with Machine Chest Press",
+   843→    "legs": "Leg Extensions super-setted with Seated Hamstring Curls",
+   844→    "back": "Straight-Arm Pulldowns super-setted with Chest-Supported Rows",
+   845→    "shoulders": "Cable Lateral Raises super-setted with Rear Delt Flyes",
+   846→}
+   847→
+   848→COMPOUND_KEYWORDS = [
+   849→    "squat", "deadlift", "pull-up", "pull-ups", "bench", "press", "row", "clean",
+   850→    "sled", "lunge", "carry", "carries", "thruster", "dip", "dips",
+   851→]
+   852→
+   853→AXIAL_LOADING_KEYWORDS = [
+   854→    "barbell back squat", "front squat", "squat", "deadlift", "power clean",
+   855→    "heavy log clean", "rack pull", "overhead press", "sled", "jump", "bound",
+   856→]
+   857→
+   858→DYNAMIC_CUE_RULES = [
+   859→    (
+   860→        ["slam", "slams", "sledgehammer", "battle rope", "rope", "sprint", "burpee", "shuttle", "assault bike"],
+   861→        "Attack each rep explosively, then reset your breathing before fatigue turns power into sloppy motion.",
+   862→    ),
+   863→    (
+   864→        ["curl", "curls", "extension", "pushdown", "tricep", "bicep", "forearm"],
+   865→        "Lock the elbows in place, squeeze the target muscle hard, and avoid swinging momentum through the rep.",
+   866→    ),
+   867→    (
+   868→        ["carry", "carries", "walk", "farmer", "suitcase", "sandbag", "sled"],
+   869→        "Brace the ribs down, keep posture tall, and move with controlled steps so the core—not momentum—owns the load.",
+   870→    ),
+   871→    (
+   872→        ["squat", "squats", "lunge", "lunges", "step-up", "step ups", "split squat", "leg press"],
+   873→        "Root your feet into the floor, track knees over toes, and keep tension through the hips on every rep.",
+   874→    ),
+   875→    (
+   876→        ["press", "push-up", "push ups", "push-ups", "dip", "dips", "bench", "thruster"],
+   877→        "Stack wrists over elbows, brace before pressing, and drive the weight with a powerful but controlled lockout.",
+   878→    ),
+   879→    (
+   880→        ["row", "rows", "pull-up", "pull-ups", "pulldown", "pull", "face pull"],
+   881→        "Lead with the elbows, pull the shoulder blades down and back, and pause briefly at peak contraction.",
+   882→    ),
+   883→    (
+   884→        ["deadlift", "rdl", "romanian", "hinge", "swing", "swings", "clean"],
+   885→        "Hinge from the hips, keep the spine locked neutral, and finish with glutes instead of yanking through the low back.",
+   886→    ),
+   887→    (
+   888→        ["plank", "core", "ab wheel", "sit-up", "leg raise", "knee raise", "chop", "twist", "bracing"],
+   889→        "Exhale into a hard brace, keep the pelvis controlled, and resist rotation instead of rushing the movement.",
+   890→    ),
+   891→    (
+   892→        ["jump", "jumps", "bound", "bounds", "ladder", "agility", "footwork", "cut", "deceleration"],
+   893→        "Land softly, stay springy through the ankles, and prioritize crisp direction changes over reckless speed.",
+   894→    ),
+   895→    (
+   896→        ["mobility", "flow", "breathing", "walk", "easy", "recovery", "reset", "stretching", "openers"],
+   897→        "Keep the pace restorative, breathe through the nose, and chase better range of motion without forcing pain.",
+   898→    ),
+   899→]
+   900→
+   901→
+   902→def parse_float(value, fallback):
+   903→    try:
+   904→        return float(value)
+   905→    except (TypeError, ValueError):
+   906→        return fallback
+   907→
+   908→
+   909→def parse_int(value, fallback):
+   910→    try:
+   911→        return int(value)
+   912→    except (TypeError, ValueError):
+   913→        return fallback
+   914→
+   915→
+   916→def is_compound_exercise(exercise):
+   917→    lower_name = exercise.lower()
+   918→    return any(keyword in lower_name for keyword in COMPOUND_KEYWORDS)
+   919→
+   920→
+   921→def find_structural_replacement(exercise):
+   922→    lower_name = exercise.lower()
+   923→    for keyword, replacement in STRUCTURAL_REPLACEMENTS.items():
+   924→        if keyword in lower_name:
+   925→            return replacement
+   926→    return "Cable Machine Pattern Replacement"
+   927→
+   928→
+   929→def replace_heavy_bodyweight_movements(exercises, weight):
+   930→    if weight <= 90:
+   931→        return list(exercises)
+   932→
+   933→    guarded_exercises = []
+   934→    for exercise in exercises:
+   935→        lower_name = exercise.lower()
+   936→        if "weighted pull-up" in lower_name or "weighted pull-ups" in lower_name:
+   937→            guarded_exercises.append("Lat Pulldowns (Adjustable Load)")
+   938→        elif "heavy pull-up" in lower_name or "pull-ups" in lower_name:
+   939→            guarded_exercises.append("Assisted Banded Pull-Ups")
+   940→        else:
+   941→            guarded_exercises.append(exercise)
+   942→    return guarded_exercises
+   943→
+   944→
+   945→def extract_preference_phrases(workout_preferences):
+   946→    preference_text = workout_preferences.lower()
+   947→    exclusions = []
+   948→    inclusions = []
+   949→
+   950→    exclusion_patterns = [
+   951→        r"\bno\s+([a-z0-9 \-/]+)",
+   952→        r"\bremove\s+([a-z0-9 \-/]+)",
+   953→        r"\bdon't want\s+([a-z0-9 \-/]+)",
+   954→        r"\bwithout\s+([a-z0-9 \-/]+)",
+   955→    ]
+   956→    inclusion_patterns = [
+   957→        r"\binclude\s+([a-z0-9 \-/]+)",
+   958→        r"\badd\s+([a-z0-9 \-/]+)",
+   959→        r"\bwant\s+([a-z0-9 \-/]+)",
+   960→    ]
+   961→
+   962→    for pattern in exclusion_patterns:
+   963→        exclusions.extend(match.strip() for match in re.findall(pattern, preference_text))
+   964→
+   965→    for pattern in inclusion_patterns:
+   966→        inclusions.extend(match.strip() for match in re.findall(pattern, preference_text))
+   967→
+   968→    return exclusions, inclusions
+   969→
+   970→
+   971→def phrase_matches_exercise(phrase, exercise):
+   972→    phrase_tokens = [token for token in re.split(r"[^a-z0-9]+", phrase.lower()) if len(token) > 2]
+   973→    exercise_lower = exercise.lower()
+   974→    return bool(phrase_tokens) and any(token in exercise_lower for token in phrase_tokens)
+   975→
+   976→
+   977→def clean_preferred_exercise_name(phrase):
+   978→    cleaned = re.split(r"\b(?:and|but|with|for|please|thanks)\b", phrase, maxsplit=1)[0]
+   979→    cleaned = re.sub(r"[^a-z0-9 \-/]", "", cleaned).strip()
+   980→    return cleaned.title() if cleaned else ""
+   981→
+   982→
+   983→def apply_preference_rules(exercises, workout_preferences):
+   984→    exclusions, inclusions = extract_preference_phrases(workout_preferences)
+   985→    adjusted_exercises = []
+   986→
+   987→    for exercise in exercises:
+   988→        if any(phrase_matches_exercise(phrase, exercise) for phrase in exclusions):
+   989→            adjusted_exercises.append(find_structural_replacement(exercise))
+   990→        else:
+   991→            adjusted_exercises.append(exercise)
+   992→
+   993→    for inclusion in inclusions:
+   994→        preferred_exercise = clean_preferred_exercise_name(inclusion)
+   995→        if not preferred_exercise:
+   996→            continue
+   997→
+   998→        replaced = False
+   999→        for index, exercise in enumerate(adjusted_exercises):
+  1000→            if (
+  1001→                any(keyword in preferred_exercise.lower() for keyword in ["bench", "press", "chest"])
+  1002→                and any(keyword in exercise.lower() for keyword in ["press", "push", "bench", "fly"])
+  1003→            ):
+  1004→                adjusted_exercises[index] = preferred_exercise
+  1005→                replaced = True
+  1006→                break
+  1007→            if (
+  1008→                any(keyword in preferred_exercise.lower() for keyword in ["row", "pull", "pulldown", "back"])
+  1009→                and any(keyword in exercise.lower() for keyword in ["row", "pull", "pulldown"])
+  1010→            ):
+  1011→                adjusted_exercises[index] = preferred_exercise
+  1012→                replaced = True
+  1013→                break
+  1014→            if (
+  1015→                any(keyword in preferred_exercise.lower() for keyword in ["squat", "leg", "lunge"])
+  1016→                and any(keyword in exercise.lower() for keyword in ["squat", "leg", "lunge", "step"])
+  1017→            ):
+  1018→                adjusted_exercises[index] = preferred_exercise
+  1019→                replaced = True
+  1020→                break
+  1021→
+  1022→        if not replaced:
+  1023→            adjusted_exercises.append(preferred_exercise)
+  1024→
+  1025→    return adjusted_exercises
+  1026→
+  1027→
+  1028→def find_muscle_focus_finishers(workout_preferences):
+  1029→    preference_text = workout_preferences.lower()
+  1030→    finishers = []
+  1031→
+  1032→    for keyword, finisher in MUSCLE_FINISHERS.items():
+  1033→        if keyword in preference_text:
+  1034→            finishers.append(finisher)
+  1035→
+  1036→    return finishers
+  1037→
+  1038→
+  1039→def apply_medical_safety(exercise, medical_conditions):
+  1040→    lower_name = exercise.lower()
+  1041→    medical_text = medical_conditions.lower()
+  1042→    injury_keywords = ["knee", "back", "injury", "spine", "acl", "meniscus", "herniated", "slip disc"]
+  1043→
+  1044→    if not any(keyword in medical_text for keyword in injury_keywords):
+  1045→        return exercise, False
+  1046→
+  1047→    if any(keyword in lower_name for keyword in AXIAL_LOADING_KEYWORDS):
+  1048→        if any(keyword in medical_text for keyword in ["knee", "acl", "meniscus"]):
+  1049→            return "Leg Presses (Injury Modification Applied)", True
+  1050→        if any(keyword in medical_text for keyword in ["back", "spine", "herniated", "slip disc", "injury"]):
+  1051→            return "Box Squats (Injury Modification Applied)", True
+  1052→
+  1053→    return exercise, False
+  1054→
+  1055→
+  1056→def get_dynamic_coaching_cue(exercise_name, strategy):
+  1057→    lower_name = exercise_name.lower()
+  1058→
+  1059→    for keywords, cue in DYNAMIC_CUE_RULES:
+  1060→        if any(keyword in lower_name for keyword in keywords):
+  1061→            return cue
+  1062→
+  1063→    if strategy == "physique":
+  1064→        return "Control the eccentric, own the peak contraction, and keep every rep inside clean hypertrophy mechanics."
+  1065→
+  1066→    return "Move with decisive intent, maintain technical shape under fatigue, and stop before speed breaks form."
+  1067→
+  1068→
+  1069→def build_routine_items(exercises, strategy, age, weight, height, medical_conditions, workout_preferences):
+  1070→    calculated_routines = []
+  1071→
+  1072→    for exercise in exercises:
+  1073→        safe_exercise, injury_modified = apply_medical_safety(exercise, medical_conditions)
+  1074→
+  1075→        if strategy == "physique":
+  1076→            sets = 4 if weight >= 75 else 3
+  1077→            reps = "8 to 12 reps"
+  1078→        else:
+  1079→            sets = 5 if height >= 180 else 4
+  1080→            reps = "5 explosive reps" if any(keyword in safe_exercise.lower() for keyword in ["deadlift", "clean", "pull"]) else "45 seconds max effort"
+  1081→
+  1082→        intensity = get_dynamic_coaching_cue(safe_exercise, strategy)
+  1083→
+  1084→        if age > 40 and is_compound_exercise(safe_exercise):
+  1085→            sets = 3
+  1086→            intensity += " Recovery Tip: Volume reduced for structural recovery and joint resilience."
+  1087→
+  1088→        if injury_modified:
+  1089→            intensity += " Injury Modification Applied: keep range pain-free and prioritize stable control over load."
+  1090→
+  1091→        calculated_routines.append({
+  1092→            "name": safe_exercise,
+  1093→            "sets": sets,
+  1094→            "reps": reps,
+  1095→            "coaching_cue": intensity,
+  1096→        })
+  1097→
+  1098→    for finisher in find_muscle_focus_finishers(workout_preferences):
+  1099→        calculated_routines.append({
+  1100→            "name": finisher,
+  1101→            "sets": 3,
+  1102→            "reps": "12 reps",
+  1103→            "coaching_cue": f"Preference Finisher: Added to match your requested muscle-group focus. {get_dynamic_coaching_cue(finisher, strategy)}",
+  1104→        })
+  1105→
+  1106→    return calculated_routines
+  1107→
+  1108→
+  1109→def generate_custom_routine(profile_data, completed_workouts_count=None):
+  1110→    """
+  1111→    Takes a user profile data dictionary and calculates a personalized,
+  1112→    biologically scaled, safety-filtered Shonen training program based on
+  1113→    progression count (track_index = completed_workouts_count % 4).
+  1114→    """
+  1115→    char_key = resolve_character_key(profile_data)
+  1116→    raw_strategy = str(profile_data.get("strategyGoal", "physique")).lower().replace("_", "-")
+  1117→    if "train" in raw_strategy:
+  1118→        strategy = "train-like"
+  1119→    else:
+  1120→        strategy = "physique" 
+  1121→
+  1122→    age = parse_int(profile_data.get("age"), 25)
+  1123→    weight = parse_float(profile_data.get("weight"), 70)
+  1124→    height = parse_float(profile_data.get("height"), 175)
+  1125→    medical_conditions = (
+  1126→        profile_data.get("medical_conditions")
+  1127→        or profile_data.get("medicalHistory")
+  1128→        or ""
+  1129→    )
+  1130→    workout_preferences = (
+  1131→        profile_data.get("workout_preferences")
+  1132→        or profile_data.get("specialPreferences")
+  1133→        or ""
+  1134→    )
+  1135→
+  1136→    if completed_workouts_count is None:
+  1137→        raw_count = (
+  1138→            profile_data.get("completed_workouts_count")
+  1139→            if profile_data.get("completed_workouts_count") is not None
+  1140→            else (
+  1141→                profile_data.get("completed_workouts")
+  1142→                if profile_data.get("completed_workouts") is not None
+  1143→                else profile_data.get("completedWorkoutsCount")
+  1144→            )
+  1145→        )
+  1146→        completed_workouts_count = parse_int(raw_count, 0)
+  1147→
+  1148→    track_index = max(0, int(completed_workouts_count)) % 4
+  1149→    track_key = PROGRESSION_TRACKS.get(track_index, "track_a")
+  1150→    track_name = TRACK_NAMES.get(track_key, f"Track {chr(65 + track_index)}")
+  1151→
+  1152→    char_template = CHARACTER_TEMPLATES.get(char_key, CHARACTER_TEMPLATES.get("toji", {}))
+  1153→    if strategy not in char_template:
+  1154→        strategy = "physique" if "physique" in char_template else list(char_template.keys())[0]
+  1155→    
+  1156→    selected_template = char_template[strategy] 
+  1157→    # Dynamic Focus Directive Extraction (Auto-extracts header before ':')
+  1158→    raw_exercises = selected_template.get(track_key, selected_template.get("track_a", []))
+  1159→    first_exercise_str = raw_exercises[0] if raw_exercises else ""
+  1160→    if ":" in first_exercise_str:
+  1161→        focus_directive = first_exercise_str.split(":")[0].strip()
+  1162→    else:
+  1163→        # Generic fallback that fits any character without breaking the UI
+  1164→        focus_directive = f"{strategy.replace('-', ' ').upper()} PROTOCOL" 
+  1165→    exercises = replace_heavy_bodyweight_movements(raw_exercises, weight) 
+  1166→    exercises = apply_preference_rules(exercises, workout_preferences)
+  1167→
+  1168→    final_filtered_routines = build_routine_items(
+  1169→        exercises, strategy, age, weight, height, medical_conditions, workout_preferences
+  1170→    )
+  1171→    
+  1172→    # ⚡ HOOK INTERCEPT: Fetch current ACWR status from progression engine
+  1173→    from progression import calculate_fatigue_status
+  1174→    user_id = profile_data.get("user_id") or profile_data.get("id")
+  1175→    
+  1176→    if user_id:
+  1177→        fatigue_data = calculate_fatigue_status(user_id)
+  1178→        status = fatigue_data.get("status", "OPTIMAL")
+  1179→        
+  1180→        # Scale the routine parameters if neural strain is elevated
+  1181→        if status in ["HIGH_FATIGUE", "DANGER_ZONE"]:
+  1182→            for ex in final_filtered_routines:
+  1183→                # Deload target rep numbers dynamically
+  1184→                if "8 to 12" in ex["reps"]:
+  1185→                    ex["reps"] = "6 to 8 deload reps"
+  1186→                elif "12 reps" in ex["reps"]:
+  1187→                    ex["reps"] = "8 reps"
+  1188→                elif "5 explosive" in ex["reps"]:
+  1189→                    ex["reps"] = "3 controlled reps"
+  1190→                
+  1191→                # Drop target working sets by 1 to manage training volume
+  1192→                if ex["sets"] > 2:
+  1193→                    ex["sets"] -= 1
+  1194→                    
+  1195→                # Inject recovery coaching modifiers to the cues
+  1196→                ex["coaching_cue"] += " [FATIGUE DELOAD ACTIVE: Focus strictly on form over load]"
+  1197→
+  1198→    if age > 40:
+  1199→        focus_directive += " | Recovery Tip: reduced compound volume for structural recovery."
+  1200→
+  1201→    return {
+  1202→        "character_alignment": char_key.upper(),
+  1203→        "strategy_paradigm": strategy.upper(),
+  1204→        "core_focus_directive": focus_directive,
+  1205→        "daily_track": track_key,
+  1206→        "track_index": track_index,
+  1207→        "track_letter": chr(65 + track_index),
+  1208→        "track_name": track_name,
+  1209→        "completed_workouts_count": completed_workouts_count,
+  1210→        "assigned_workout_routine": final_filtered_routines,
+  1211→    } 
+  1212→
+  1213→if __name__ == "__main__":
+  1214→    test_user_profile = {
+  1215→        "selectedUniverse": "jjk",
+  1216→        "selectedCharacter": "Toji Fushiguro",
+  1217→        "strategyGoal": "train-like",
+  1218→        "weight": 82,
+  1219→        "height": 185,
+  1220→        "medicalHistory": "I have chronic lower back pain and a mild slip disc issue.",
+  1221→    }
+  1222→
+  1223→    result = generate_custom_routine(test_user_profile)
+  1224→    print(f"--- PROTOCOL INITIALIZATION FOR USER TARGET: {result['character_alignment']} ({result['strategy_paradigm']}) ---")
+  1225→    print(f"Directive Focus: {result['core_focus_directive']}\n")
+  1226→    for index, ex in enumerate(result["assigned_workout_routine"], start=1):
+  1227→        print(f"{index}. {ex['name']} -> {ex['sets']} sets x {ex['reps']}")
+  1228→        print(f"   Cue: {ex['coaching_cue']}")
+  1229→
