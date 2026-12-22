@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import TrainingRoster from "@/app/training/training-roster";
+import { fetchMe } from "@/lib/api";
 import styles from "../onboarding.module.css";
 
 type PageState = "checking" | "ready" | "error";
@@ -13,28 +14,14 @@ export default function OnboardingCharacterPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) {
-          window.location.replace("/auth");
-          return null;
-        }
-        return response.json() as Promise<{
-          status?: string;
-          user?: {
-            profileComplete?: boolean;
-            onboardingComplete?: boolean;
-            activeCharacter?: string | null;
-          };
-        }>;
-      })
+    fetchMe()
       .then((result) => {
-        if (cancelled || !result) return;
-        if (result.status !== "ok") {
+        if (cancelled) return;
+        if (!result || result.status !== "ok") {
           window.location.replace("/auth");
           return;
         }
-        if (!result.user?.profileComplete) {
+        if (!result.user.profileComplete) {
           window.location.replace("/auth/profile");
           return;
         }

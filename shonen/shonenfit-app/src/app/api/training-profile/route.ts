@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   const medicalHistory = typeof body.medicalHistory === "string" ? body.medicalHistory.trim() : "";
   const injuries = typeof body.injuries === "string" ? body.injuries.trim() : "";
   const goal = typeof body.goal === "string" ? body.goal : "";
-  const trainingDays = typeof body.trainingDays === "string" ? body.trainingDays : "";
+  const trainingDays = typeof body.trainingDays === "string" ? body.trainingDays.trim() : "";
 
   if (!getCharacter(characterKey)) {
     return NextResponse.json({ status: "error", message: "Choose a valid training character." }, { status: 400 });
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  if (!GOALS.has(goal) || !TRAINING_DAYS.has(trainingDays)) {
+  if (!GOALS.has(goal) || (trainingDays && !TRAINING_DAYS.has(trainingDays))) {
     return NextResponse.json({ status: "error", message: "Complete each training preference question." }, { status: 400 });
   }
 

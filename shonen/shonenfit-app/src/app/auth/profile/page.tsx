@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, LoaderCircle, Ruler, Scale, UserRound } from "lucide-react";
+import { fetchMe, saveProfileMetrics } from "@/lib/api";
 import styles from "../auth.module.css";
 
 type ProfileState = "loading" | "ready";
@@ -15,28 +16,14 @@ export default function ProfileSetupPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) {
-          window.location.replace("/auth");
-          return null;
-        }
-        return response.json() as Promise<{
-          status?: string;
-          user?: {
-            profileComplete?: boolean;
-            onboardingComplete?: boolean;
-            activeCharacter?: string | null;
-          };
-        }>;
-      })
+    fetchMe()
       .then((result) => {
-        if (cancelled || !result) return;
-        if (result.status !== "ok") {
+        if (cancelled) return;
+        if (!result || result.status !== "ok") {
           window.location.replace("/auth");
           return;
         }
-        if (result.user?.profileComplete) {
+        if (result.user.profileComplete) {
           window.location.replace(
             result.user.onboardingComplete
               ? "/dashboard"
@@ -67,18 +54,13 @@ export default function ProfileSetupPage() {
     setErrorMessage("");
 
     try {
-      const response = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          age: Number(formData.get("age")),
-          height: Number(formData.get("height")),
-          weight: Number(formData.get("weight")),
-        }),
+      const result = await saveProfileMetrics({
+        age: Number(formData.get("age")),
+        height: Number(formData.get("height")),
+        weight: Number(formData.get("weight")),
       });
-      const result = (await response.json()) as { status?: string; message?: string };
-      if (!response.ok || result.status !== "ok") {
-        throw new Error(result.message || "Your profile could not be saved.");
+      if (!result.ok) {
+        throw new Error(result.message);
       }
       window.location.replace("/onboarding/character");
     } catch (error) {

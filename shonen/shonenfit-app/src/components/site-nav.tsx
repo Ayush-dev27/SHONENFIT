@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Shield } from "lucide-react";
+import { fetchMe, logout as apiLogout } from "@/lib/api";
 
 type Me = {
   username: string;
@@ -19,12 +20,11 @@ export default function SiteNav() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+    fetchMe()
       .then((data) => {
         if (cancelled) return;
         if (data?.status === "ok") {
-          if (data.user.profileComplete === false) {
+          if (!data.user.profileComplete) {
             window.location.replace("/auth/profile");
             return;
           }
@@ -57,7 +57,7 @@ export default function SiteNav() {
   ];
 
   async function logout() {
-    await fetch("/api/logout", { method: "POST" });
+    await apiLogout();
     setMe(null);
     window.location.href = "/";
   }

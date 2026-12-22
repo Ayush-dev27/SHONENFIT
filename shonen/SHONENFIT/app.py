@@ -11,7 +11,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from progression import calculate_fatigue_status 
 # Import core routine generation engine
-from generator import generate_custom_routine
+from generator import generate_custom_routine, get_available_tracks, get_track_for_count
 import db 
 
 
@@ -63,7 +63,13 @@ def get_allowed_cors_origins():
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'shonenfit-dev-secret')
-CORS(app, origins=get_allowed_cors_origins(), supports_credentials=True)
+CORS(
+    app,
+    origins=get_allowed_cors_origins(),
+    supports_credentials=True,
+    allow_headers=["Content-Type", "Authorization", "X-Idempotency-Key", "X-Dev-User"],
+    methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+)
 
 DATABASE_FILE = os.environ.get('SQLITE_DATABASE_FILE', 'shonenfit.db')
 
@@ -211,6 +217,129 @@ def normalize_universe_id(raw_uni: str, character_id: str = None) -> str:
 def normalize_mode_id(raw_mode: str) -> str:
     clean = str(raw_mode or 'train-like').lower().replace('_', '-').strip()
     return 'physique' if 'physique' in clean else 'train-like'
+
+CANONICAL_RANKS = [
+    {
+        "badge": "G4",
+        "tag": "Grade 4",
+        "name": "Novice Sorcerer",
+        "floor": 0,
+        "ceil": 1000,
+        "desc": "Foundation arc — joint integrity, breath mechanics, base conditioning. 0 — 1,000 EXP.",
+        "exp": "0 — 1,000",
+        "drills": "4 sessions",
+        "time": "~1w",
+        "pct": "20%",
+        "w": "20%",
+        "special": False,
+    },
+    {
+        "badge": "G3",
+        "tag": "Grade 3",
+        "name": "Field Sorcerer",
+        "floor": 1000,
+        "ceil": 2500,
+        "desc": "Hypertrophy chains, maximal intent sets, cursed-grip protocols. 1,000 — 2,500 EXP.",
+        "exp": "1,000 — 2,500",
+        "drills": "6 sessions",
+        "time": "~2w",
+        "pct": "40%",
+        "w": "40%",
+        "special": False,
+    },
+    {
+        "badge": "G2",
+        "tag": "Grade 2",
+        "name": "Second-Grade Sorcerer",
+        "floor": 2500,
+        "ceil": 5000,
+        "desc": "Heavy compound loading, weaponized conditioning, rotational power. 2,500 — 5,000 EXP.",
+        "exp": "2,500 — 5,000",
+        "drills": "10 sessions",
+        "time": "~3w",
+        "pct": "60%",
+        "w": "60%",
+        "special": False,
+    },
+    {
+        "badge": "G1",
+        "tag": "Grade 1",
+        "name": "First-Grade Sorcerer",
+        "floor": 5000,
+        "ceil": 10000,
+        "desc": "Peak strength, reactive neuro training, full compensation mechanics. 5,000 — 10,000 EXP.",
+        "exp": "5,000 — 10,000",
+        "drills": "20 sessions",
+        "time": "~6w",
+        "pct": "80%",
+        "w": "80%",
+        "special": False,
+    },
+    {
+        "badge": "SG",
+        "tag": "Special Grade",
+        "name": "Special Grade Sorcerer",
+        "floor": 10000,
+        "ceil": None,
+        "desc": "Mythic-tier conditioning at the apex of the hierarchy. 10,000+ EXP.",
+        "exp": "10,000+",
+        "drills": "40+ sessions",
+        "time": "~10w+",
+        "pct": "100%",
+        "w": "100%",
+        "special": True,
+    },
+]
+
+def to_iso_utc(ts_value):
+    """Formats a DB timestamp (datetime or SQLite string) as an ISO-8601 UTC string."""
+    if not ts_value:
+        return None
+    if isinstance(ts_value, datetime):
+        dt = ts_value if ts_value.tzinfo is not None else ts_value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+    raw = str(ts_value).strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+    except ValueError:
+        return raw
+
+def get_user_workout_meta(cursor, user_id):
+    """Returns (weekly_workout_count, last_logged_iso) from authoritative workout_history."""
+    if db.is_postgres():
+        cursor.execute('''
+            SELECT COUNT(*) FROM public.workout_history
+            WHERE user_id = %s AND timestamp >= NOW() - INTERVAL '7 days'
+        ''', (str(user_id),))
+        weekly_count = int(extract_scalar(cursor.fetchone(), default=0) or 0)
+
+        cursor.execute('''
+            SELECT timestamp FROM public.workout_history
+            WHERE user_id = %s
+            ORDER BY timestamp DESC LIMIT 1
+        ''', (str(user_id),))
+        row = cursor.fetchone()
+        last_ts = row['timestamp'] if (row and isinstance(row, dict)) else (row[0] if row else None)
+        return weekly_count, to_iso_utc(last_ts)
+
+    weekly_row = cursor.execute('''
+        SELECT COUNT(*) FROM workout_history
+        WHERE user_id = ? AND datetime(timestamp) >= datetime('now', '-7 days')
+    ''', (user_id,)).fetchone()
+    weekly_count = int(weekly_row[0] or 0) if weekly_row else 0
+
+    last_row = cursor.execute('''
+        SELECT timestamp FROM workout_history
+        WHERE user_id = ?
+        ORDER BY datetime(timestamp) DESC, id DESC LIMIT 1
+    ''', (user_id,)).fetchone()
+    last_ts = last_row[0] if last_row else None
+    return weekly_count, to_iso_utc(last_ts)
 
 def calculate_grade_from_exp(total_exp: int):
     """
@@ -398,8 +527,7 @@ def ensure_database_tables():
                     canon_cnt = int(canonical_row[1] or 0)
                     canon_ts = str(canonical_row[3] or '')
                     best_workouts = max(canon_cnt, workouts_cnt)
-                    t_idx = best_workouts % 4
-                    t_track = f"track_{chr(97 + t_idx)}"
+                    _, t_track, _ = get_track_for_count(canon_c, canon_m, best_workouts)
                     best_ts = max(canon_ts, str(last_ts or ''))
 
                     cursor.execute('''
@@ -432,8 +560,7 @@ def ensure_database_tables():
             p_mode = normalize_mode_id(str(g[2] or ''))
             u_key = normalize_universe_id(CHARACTER_UNIVERSE_MAP.get(c_key, 'jjk'), c_key)
             c_count = g[3]
-            t_idx = c_count % 4
-            c_track = f"track_{chr(97 + t_idx)}"
+            _, c_track, _ = get_track_for_count(c_key, p_mode, c_count)
             l_ts = g[4] or datetime.now().isoformat()
             cursor.execute('''
                 INSERT OR IGNORE INTO training_journeys (
@@ -780,9 +907,8 @@ def format_journey_dict(row, is_active=False):
     uni_id = normalize_universe_id(row['universe'], char_id)
     mode_id = normalize_mode_id(row['mode'])
     completed_workouts = int(row['completed_workouts'] or 0)
-    track_idx = completed_workouts % 4
-    track_key = f"track_{chr(97 + track_idx)}"
-    track_name = f"Track {chr(65 + track_idx)}"
+    _, track_key, track_name = get_track_for_count(char_id, mode_id, completed_workouts)
+    available_tracks = get_available_tracks(char_id, mode_id)
 
     return {
         'id': row['id'],
@@ -797,6 +923,7 @@ def format_journey_dict(row, is_active=False):
         'current_day': completed_workouts + 1,
         'current_track': track_key,
         'current_track_name': track_name,
+        'available_tracks': available_tracks,
         'last_activity_at': str(row['last_activity_at']),
         'image': CHARACTER_IMAGES.get(char_id, 'images/toji.jpg'),
         'is_active': is_active
@@ -814,8 +941,7 @@ def get_or_create_journey(cursor, user_id, universe, character_id, mode):
         ''', (str(user_id), char_key, mode_key))
         completed_count = extract_scalar(cursor.fetchone())
 
-        track_idx = completed_count % 4
-        current_track = f"track_{chr(97 + track_idx)}"
+        _, current_track, _ = get_track_for_count(char_key, mode_key, completed_count)
 
         cursor.execute('''
             INSERT INTO public.training_journeys (
@@ -841,8 +967,7 @@ def get_or_create_journey(cursor, user_id, universe, character_id, mode):
             WHERE user_id = ? AND character_id = ? AND paradigm = ?
         ''', (user_id, char_key, mode_key)).fetchone()[0]
 
-        track_idx = completed_count % 4
-        current_track = f"track_{chr(97 + track_idx)}"
+        _, current_track, _ = get_track_for_count(char_key, mode_key, completed_count)
 
         cursor.execute('''
             INSERT INTO training_journeys (
@@ -1164,6 +1289,7 @@ def create_profile():
             journey_workouts_count = extract_scalar(cursor.fetchone())
 
             journey_row, _ = get_or_create_journey(cursor, user_id, norm_u, norm_c, norm_m)
+            weekly_workout_count, last_logged_at = get_user_workout_meta(cursor, user_id)
             conn.commit()
             conn.close()
 
@@ -1187,6 +1313,8 @@ def create_profile():
                 "journey": format_journey_dict(journey_row, is_active=True),
                 "workout_data": routine_payload,
                 "current_streak": calculate_streak(user_id),
+                "weekly_workout_count": weekly_workout_count,
+                "last_logged_at": last_logged_at,
                 "completed_workouts_count": completed_workouts_count,
                 "journey_completed_count": journey_workouts_count,
                 "current_grade": user_account.get('current_grade') or 'Grade 4',
@@ -1216,6 +1344,7 @@ def create_profile():
             ''', (user_id, norm_c, norm_m)).fetchone()[0]
 
             journey_row, _ = get_or_create_journey(cursor, user_id, norm_u, norm_c, norm_m)
+            weekly_workout_count, last_logged_at = get_user_workout_meta(cursor, user_id)
             conn.commit()
             conn.close()
 
@@ -1239,18 +1368,26 @@ def create_profile():
                 "journey": format_journey_dict(journey_row, is_active=True),
                 "workout_data": routine_payload,
                 "current_streak": calculate_streak(user_id),
+                "weekly_workout_count": weekly_workout_count,
+                "last_logged_at": last_logged_at,
                 "completed_workouts_count": completed_workouts_count,
                 "journey_completed_count": journey_workouts_count,
                 "current_grade": user_account['current_grade'],
                 "total_exp": user_account['total_exp']
             }), 200
 
+        weekly_workout_count, last_logged_at = get_user_workout_meta(cursor, user_id)
         conn.close()
         return jsonify({
             "status": "success",
             "user_id": user_id,
             "username": user_account['username'] if user_account else 'Recruit',
             "user": dict(user_account) if user_account else None,
+            "current_grade": user_account['current_grade'] if user_account else 'Grade 4',
+            "total_exp": user_account['total_exp'] if user_account else 0,
+            "current_streak": calculate_streak(user_id),
+            "weekly_workout_count": weekly_workout_count,
+            "last_logged_at": last_logged_at,
             "completed_workouts_count": completed_workouts_count
         }), 200
 
@@ -1479,10 +1616,12 @@ def complete_workout():
     conn = None
     try:
         data = request.get_json(silent=True) or {}
-        character_id = data.get('character') or data.get('character_id') or data.get('selected_character') or 'toji'
-        track_param = data.get('track') or data.get('daily_track') or 'track_a'
+        character_id = normalize_character_id(data.get('character') or data.get('character_id') or data.get('selected_character') or 'toji')
+        raw_track_param = data.get('track') or data.get('daily_track')
+        requested_track = str(raw_track_param).strip().lower() if raw_track_param is not None and str(raw_track_param).strip() != '' else None
         user_id_param = data.get('user_id') or data.get('userId')
-        exp_earned = int(data.get('exp_earned') or data.get('exp') or data.get('exp_gained') or 250)
+        # Canonical backend rule: flat 250 EXP per completed workout (never trust client-supplied EXP)
+        exp_earned = 250
 
         # Enforce set completion requirements
         raw_sets = data.get('sets_completed')
@@ -1595,6 +1734,29 @@ def complete_workout():
                     "exp": 0
                 }), 200
 
+            norm_char = normalize_character_id(character_id)
+            norm_mode = normalize_mode_id(paradigm)
+            norm_uni = normalize_universe_id(profile_row.get('selected_universe'), norm_char)
+
+            # Enforce strict sequential track progression server-side
+            cursor.execute('''
+                SELECT COUNT(*) FROM public.workout_history
+                WHERE user_id = %s AND character_id = %s AND paradigm = %s
+            ''', (str(user_account_id), norm_char, norm_mode))
+            current_journey_count = extract_scalar(cursor.fetchone())
+            _, expected_track, expected_track_name = get_track_for_count(norm_char, norm_mode, current_journey_count)
+
+            if requested_track is not None and requested_track != expected_track:
+                conn.rollback()
+                conn.close()
+                return jsonify({
+                    "success": False,
+                    "status": "invalid_track",
+                    "message": f"Track progression is sequential. Your current scheduled track is {expected_track_name} ({expected_track}).",
+                    "expected_track": expected_track,
+                    "expected_track_name": expected_track_name,
+                }), 400
+
             # Unlocked: Award EXP and persist completed session atomically
             total_exp = current_total_exp + exp_earned
             current_grade, xp_to_next_level = calculate_grade_from_exp(total_exp)
@@ -1623,18 +1785,13 @@ def complete_workout():
             cursor.execute('SELECT COUNT(*) FROM public.workout_history WHERE user_id = %s', (str(user_account_id),))
             completed_workouts_count = extract_scalar(cursor.fetchone())
 
-            norm_char = normalize_character_id(character_id)
-            norm_mode = normalize_mode_id(paradigm)
-            norm_uni = normalize_universe_id(profile_row.get('selected_universe'), norm_char)
-
             cursor.execute('''
                 SELECT COUNT(*) FROM public.workout_history
                 WHERE user_id = %s AND character_id = %s AND paradigm = %s
             ''', (str(user_account_id), norm_char, norm_mode))
             journey_workouts_count = extract_scalar(cursor.fetchone())
 
-            next_track_idx = journey_workouts_count % 4
-            next_track_key = f"track_{chr(97 + next_track_idx)}"
+            _, next_track_key, _ = get_track_for_count(norm_char, norm_mode, journey_workouts_count)
 
             cursor.execute('''
                 INSERT INTO public.training_journeys (
@@ -1761,6 +1918,28 @@ def complete_workout():
                 "exp": 0
             }), 200
 
+        norm_char = normalize_character_id(character_id)
+        norm_mode = normalize_mode_id(paradigm)
+        norm_uni = normalize_universe_id(user['selected_universe'] if user else None, norm_char)
+
+        # Enforce strict sequential track progression server-side
+        current_journey_count = cursor.execute('''
+            SELECT COUNT(*) FROM workout_history
+            WHERE user_id = ? AND character_id = ? AND paradigm = ?
+        ''', (user_account_id, norm_char, norm_mode)).fetchone()[0]
+        _, expected_track, expected_track_name = get_track_for_count(norm_char, norm_mode, current_journey_count)
+
+        if requested_track is not None and requested_track != expected_track:
+            conn.execute('ROLLBACK')
+            conn.close()
+            return jsonify({
+                "success": False,
+                "status": "invalid_track",
+                "message": f"Track progression is sequential. Your current scheduled track is {expected_track_name} ({expected_track}).",
+                "expected_track": expected_track,
+                "expected_track_name": expected_track_name,
+            }), 400
+
         # Unlocked: Award EXP and persist completed session atomically
         total_exp = current_total_exp + exp_earned
         current_grade, xp_to_next_level = calculate_grade_from_exp(total_exp)
@@ -1807,18 +1986,13 @@ def complete_workout():
             (user_account_id,)
         ).fetchone()[0]
 
-        norm_char = normalize_character_id(character_id)
-        norm_mode = normalize_mode_id(paradigm)
-        norm_uni = normalize_universe_id(user['selected_universe'] if user else None, norm_char)
-
         # Authoritative count of completed workouts for THIS character/mode journey
         journey_workouts_count = cursor.execute('''
             SELECT COUNT(*) FROM workout_history
             WHERE user_id = ? AND character_id = ? AND paradigm = ?
         ''', (user_account_id, norm_char, norm_mode)).fetchone()[0]
 
-        next_track_idx = journey_workouts_count % 4
-        next_track_key = f"track_{chr(97 + next_track_idx)}"
+        _, next_track_key, _ = get_track_for_count(norm_char, norm_mode, journey_workouts_count)
 
         cursor.execute('''
             INSERT INTO training_journeys (
@@ -1935,13 +2109,24 @@ def get_workout_history():
             conn.close()
             return jsonify({"status": "error", "message": "Forbidden: Cannot access another user's workout history"}), 403
 
+        param_char = request.args.get('character')
+        norm_char_filter = normalize_character_id(param_char) if param_char else None
+
         if db.is_postgres():
-            cursor.execute('''
-                SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
-                FROM public.workout_history
-                WHERE user_id = %s
-                ORDER BY timestamp DESC
-            ''', (str(auth_user['id']),))
+            if norm_char_filter:
+                cursor.execute('''
+                    SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
+                    FROM public.workout_history
+                    WHERE user_id = %s AND character_id = %s
+                    ORDER BY timestamp DESC
+                ''', (str(auth_user['id']), norm_char_filter))
+            else:
+                cursor.execute('''
+                    SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
+                    FROM public.workout_history
+                    WHERE user_id = %s
+                    ORDER BY timestamp DESC
+                ''', (str(auth_user['id']),))
             rows = cursor.fetchall()
             history = []
             for row in rows:
@@ -1967,12 +2152,20 @@ def get_workout_history():
             conn.close()
             return jsonify(history), 200
 
-        rows = cursor.execute('''
-            SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
-            FROM workout_history
-            WHERE user_id = ?
-            ORDER BY timestamp DESC
-        ''', (auth_user['id'],)).fetchall()
+        if norm_char_filter:
+            rows = cursor.execute('''
+                SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
+                FROM workout_history
+                WHERE user_id = ? AND character_id = ?
+                ORDER BY timestamp DESC
+            ''', (auth_user['id'], norm_char_filter)).fetchall()
+        else:
+            rows = cursor.execute('''
+                SELECT id, user_id, character_id, paradigm, sets_completed, exp_earned, timestamp
+                FROM workout_history
+                WHERE user_id = ?
+                ORDER BY timestamp DESC
+            ''', (auth_user['id'],)).fetchall()
 
         history = []
         for row in rows:
@@ -2000,6 +2193,261 @@ def get_workout_history():
 
     except Exception as e:
         logging.error(f"[API Error] in /api/workout-history: {str(e)}")
+        return jsonify({"status": "error", "message": "An error occurred while processing your request."}), 500
+
+
+@app.route('/api/progression', methods=['GET'])
+def get_progression():
+    """Returns canonical rank ladder and progression telemetry for the authenticated user."""
+    conn = None
+    try:
+        ensure_database_tables()
+        conn = get_db_connection()
+        if db.is_sqlite():
+            conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        auth_user = resolve_request_user(cursor)
+        if not auth_user:
+            conn.close()
+            return jsonify({"status": "error", "message": "Unauthorized"}), 401
+
+        param_uid = request.args.get('user_id')
+        if param_uid and str(param_uid) != str(auth_user['id']):
+            conn.close()
+            return jsonify({"status": "error", "message": "Forbidden: Cannot access another user's progression"}), 403
+
+        is_new_user = isinstance(auth_user, dict) and bool(auth_user.get('is_new'))
+        if is_new_user:
+            total_exp = 0
+            weekly_count = 0
+            current_streak = 0
+        else:
+            user_id = auth_user['id']
+            if db.is_postgres():
+                total_exp = int(auth_user.get('total_exp') or 0)
+            else:
+                acc = cursor.execute('SELECT total_exp FROM users WHERE id = ?', (user_id,)).fetchone()
+                total_exp = int(acc['total_exp'] or 0) if acc else 0
+            weekly_count, _ = get_user_workout_meta(cursor, user_id)
+            current_streak = calculate_streak(user_id)
+
+        conn.close()
+
+        current_grade, to_next_rank = calculate_grade_from_exp(total_exp)
+        rank_idx = next(
+            (i for i, r in enumerate(CANONICAL_RANKS) if r['tag'] == current_grade),
+            0,
+        )
+        rank_info = CANONICAL_RANKS[rank_idx]
+        floor = rank_info['floor']
+        ceil = rank_info['ceil']
+        exp_in_tier = max(0, total_exp - floor)
+        if ceil is None:
+            tier_span = None
+            progress_pct = 100
+        else:
+            tier_span = ceil - floor
+            progress_pct = max(0, min(100, round((exp_in_tier / tier_span) * 100)))
+
+        return jsonify({
+            "status": "success",
+            "total_exp": total_exp,
+            "current_grade": current_grade,
+            "weekly_count": weekly_count,
+            "current_streak": current_streak,
+            "floor": floor,
+            "ceil": ceil,
+            "exp_in_tier": exp_in_tier,
+            "tier_span": tier_span,
+            "to_next_rank": to_next_rank,
+            "progress_pct": progress_pct,
+            "current_rank_index": rank_idx,
+            "ranks": CANONICAL_RANKS,
+        }), 200
+    except Exception as e:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        logging.error(f"[API Error] in /api/progression: {str(e)}")
+        return jsonify({"status": "error", "message": "An error occurred while processing your request."}), 500
+
+
+@app.route('/api/fatigue', methods=['GET'])
+def get_fatigue():
+    """Returns ACWR fatigue status and 28-day rolling acute/chronic series."""
+    conn = None
+    try:
+        ensure_database_tables()
+        conn = get_db_connection()
+        if db.is_sqlite():
+            conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        auth_user = resolve_request_user(cursor)
+        if not auth_user:
+            conn.close()
+            return jsonify({"status": "error", "message": "Unauthorized"}), 401
+
+        param_uid = request.args.get('user_id')
+        if param_uid and str(param_uid) != str(auth_user['id']):
+            conn.close()
+            return jsonify({"status": "error", "message": "Forbidden: Cannot access another user's fatigue data"}), 403
+
+        is_new_user = isinstance(auth_user, dict) and bool(auth_user.get('is_new'))
+        if is_new_user:
+            conn.close()
+            now_utc = datetime.now(timezone.utc)
+            empty_series = [
+                {"day": (now_utc - timedelta(days=i)).strftime('%Y-%m-%d'), "acute": 0, "chronic": 0}
+                for i in range(27, -1, -1)
+            ]
+            return jsonify({
+                "status": "success",
+                "fatigue_status": "OPTIMAL",
+                "ratio": 1.0,
+                "message": "Baseline established. Body is fully adapted and ready to train.",
+                "series": empty_series,
+                "total_logs": 0,
+                "acute_volume": 0,
+                "chronic_volume": 0,
+                "data_source": "baseline",
+            }), 200
+
+        user_id = auth_user['id']
+        now_utc = datetime.now(timezone.utc)
+
+        # Prefer granular workout_logs (weight_kg * reps_completed) when available
+        entries = []
+        data_source = "workout_logs"
+        try:
+            if db.is_postgres():
+                cursor.execute('''
+                    SELECT log_date::text AS dt, COALESCE(SUM(reps_completed * weight_kg), 0) AS vol
+                    FROM public.workout_logs
+                    WHERE user_id = %s AND log_date >= CURRENT_DATE - INTERVAL '35 days'
+                    GROUP BY log_date
+                ''', (str(user_id),))
+                rows = cursor.fetchall()
+                entries = [
+                    (datetime.strptime(str(r['dt'])[:10], '%Y-%m-%d').replace(tzinfo=timezone.utc), float(r['vol'] or 0))
+                    for r in rows
+                ]
+            else:
+                rows = cursor.execute('''
+                    SELECT DATE(log_date) AS dt, COALESCE(SUM(reps_completed * weight_kg), 0) AS vol
+                    FROM workout_logs
+                    WHERE user_id = ? AND DATE(log_date) >= DATE('now', '-35 days')
+                    GROUP BY DATE(log_date)
+                ''', (user_id,)).fetchall()
+                entries = [
+                    (datetime.strptime(str(r[0])[:10], '%Y-%m-%d').replace(tzinfo=timezone.utc), float(r[1] or 0))
+                    for r in rows if r[0]
+                ]
+        except Exception:
+            safe_cursor_rollback(cursor)
+            entries = []
+
+        # Count authoritative workout_history sessions for total_logs & fallback load series
+        total_logs = 0
+        history_entries = []
+        if db.is_postgres():
+            cursor.execute('''
+                SELECT COUNT(*) FROM public.workout_history WHERE user_id = %s
+            ''', (str(user_id),))
+            total_logs = int(extract_scalar(cursor.fetchone(), default=0) or 0)
+            if not entries:
+                cursor.execute('''
+                    SELECT timestamp, sets_completed FROM public.workout_history
+                    WHERE user_id = %s AND timestamp >= NOW() - INTERVAL '35 days'
+                ''', (str(user_id),))
+                for r in cursor.fetchall():
+                    ts_iso = to_iso_utc(r['timestamp'])
+                    if ts_iso:
+                        dt = datetime.fromisoformat(ts_iso.replace('Z', '+00:00'))
+                        history_entries.append((dt, float((r['sets_completed'] or 0) * 200)))
+        else:
+            total_logs = int(cursor.execute(
+                'SELECT COUNT(*) FROM workout_history WHERE user_id = ?', (user_id,)
+            ).fetchone()[0] or 0)
+            if not entries:
+                for r in cursor.execute('''
+                    SELECT timestamp, sets_completed FROM workout_history
+                    WHERE user_id = ? AND datetime(timestamp) >= datetime('now', '-35 days')
+                ''', (user_id,)).fetchall():
+                    ts_iso = to_iso_utc(r[0])
+                    if ts_iso:
+                        dt = datetime.fromisoformat(ts_iso.replace('Z', '+00:00'))
+                        history_entries.append((dt, float((r[1] or 0) * 200)))
+
+        conn.close()
+        conn = None
+
+        if not entries and history_entries:
+            entries = history_entries
+            data_source = "workout_history_estimate"
+
+        # Build 28-day rolling ACWR series
+        series = []
+        for i in range(27, -1, -1):
+            end_dt = now_utc - timedelta(days=i)
+            acute_win = sum(vol for dt, vol in entries if (end_dt - timedelta(days=7)) <= dt <= end_dt)
+            chronic_win = sum(vol for dt, vol in entries if (end_dt - timedelta(days=28)) <= dt <= end_dt) / 4.0
+            series.append({
+                "day": end_dt.strftime('%Y-%m-%d'),
+                "acute": round(acute_win),
+                "chronic": round(chronic_win),
+            })
+
+        acute_volume = round(sum(vol for dt, vol in entries if (now_utc - timedelta(days=7)) <= dt <= now_utc))
+        chronic_volume = round(sum(vol for dt, vol in entries if (now_utc - timedelta(days=28)) <= dt <= now_utc))
+
+        if data_source == "workout_logs":
+            base_fatigue = calculate_fatigue_status(user_id)
+            ratio = float(base_fatigue.get("ratio", 1.0))
+            fatigue_status = base_fatigue.get("status", "OPTIMAL")
+            message = base_fatigue.get("message", "Baseline established. Body is fully adapted and ready to train.")
+        else:
+            chronic_avg = chronic_volume / 4.0
+            if chronic_avg == 0:
+                ratio = 1.0
+                fatigue_status = "OPTIMAL"
+                message = "Baseline established. Body is fully adapted and ready to train."
+            else:
+                ratio = round(acute_volume / chronic_avg, 2)
+                if ratio < 0.8:
+                    fatigue_status = "UNDER_TRAINING"
+                    message = "Fatigue is low, but volume dropped. Time to scale up intensity to prevent detraining."
+                elif ratio <= 1.3:
+                    fatigue_status = "OPTIMAL"
+                    message = "Sweet spot achieved. Workload is perfectly balanced. Prime state to push for a new PR."
+                elif ratio <= 1.5:
+                    fatigue_status = "HIGH_FATIGUE"
+                    message = "Workload climbing fast. Fatigue accumulation is out-pacing recovery. Focus on deep rest cycles."
+                else:
+                    fatigue_status = "DANGER_ZONE"
+                    message = "CRITICAL OVER-TRAINING. Workload spike detected. Deload immediately to protect against systemic breakdown."
+
+        return jsonify({
+            "status": "success",
+            "fatigue_status": fatigue_status,
+            "ratio": ratio,
+            "message": message,
+            "series": series,
+            "total_logs": total_logs,
+            "acute_volume": acute_volume,
+            "chronic_volume": chronic_volume,
+            "data_source": data_source,
+        }), 200
+    except Exception as e:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        logging.error(f"[API Error] in /api/fatigue: {str(e)}")
         return jsonify({"status": "error", "message": "An error occurred while processing your request."}), 500
 
 
@@ -2048,8 +2496,7 @@ def get_user_journeys():
                 wh_count = extract_scalar(cursor.fetchone())
 
                 if wh_count != r['completed_workouts']:
-                    t_idx = wh_count % 4
-                    t_track = f"track_{chr(97 + t_idx)}"
+                    _, t_track, _ = get_track_for_count(r['character_id'], r['mode'], wh_count)
                     cursor.execute('''
                         UPDATE public.training_journeys
                         SET completed_workouts = %s, current_track = %s
@@ -2093,8 +2540,7 @@ def get_user_journeys():
             ''', (user['id'], r['character_id'], r['mode'])).fetchone()[0]
 
             if wh_count != r['completed_workouts']:
-                t_idx = wh_count % 4
-                t_track = f"track_{chr(97 + t_idx)}"
+                _, t_track, _ = get_track_for_count(r['character_id'], r['mode'], wh_count)
                 cursor.execute('''
                     UPDATE training_journeys
                     SET completed_workouts = ?, current_track = ?
@@ -2286,8 +2732,7 @@ def resume_journey():
             ''', (str(user['id']), char_key, mode_key))
             completed_count = extract_scalar(cursor.fetchone())
 
-            track_idx = completed_count % 4
-            current_track = f"track_{chr(97 + track_idx)}"
+            _, current_track, _ = get_track_for_count(char_key, mode_key, completed_count)
 
             cursor.execute('''
                 UPDATE public.training_journeys
@@ -2366,8 +2811,7 @@ def resume_journey():
             WHERE user_id = ? AND character_id = ? AND paradigm = ?
         ''', (user['id'], char_key, mode_key)).fetchone()[0]
 
-        track_idx = completed_count % 4
-        current_track = f"track_{chr(97 + track_idx)}"
+        _, current_track, _ = get_track_for_count(char_key, mode_key, completed_count)
 
         cursor.execute('''
             UPDATE training_journeys

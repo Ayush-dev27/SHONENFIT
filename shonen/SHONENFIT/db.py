@@ -272,13 +272,30 @@ CREATE TABLE IF NOT EXISTS public.training_journeys (
     character_id TEXT NOT NULL,
     mode TEXT NOT NULL,
     completed_workouts INTEGER NOT NULL DEFAULT 0 CHECK (completed_workouts >= 0),
-    current_track TEXT NOT NULL DEFAULT 'track_a' CHECK (current_track IN ('track_a', 'track_b', 'track_c', 'track_d')),
+    current_track TEXT NOT NULL DEFAULT 'track_a' CHECK (current_track IN ('track_a', 'track_b', 'track_c', 'track_d', 'track_e', 'track_f', 'recovery')),
     last_activity_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_training_journeys UNIQUE (user_id, universe, character_id, mode)
 );
 
 CREATE INDEX IF NOT EXISTS idx_training_journeys_user_active ON public.training_journeys (user_id, last_activity_at DESC);
+
+-- Ensure existing databases allow all dynamic tracks (track_a through track_f + recovery)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'training_journeys_current_track_check'
+          AND conrelid = 'public.training_journeys'::regclass
+    ) THEN
+        ALTER TABLE public.training_journeys DROP CONSTRAINT training_journeys_current_track_check;
+    END IF;
+    ALTER TABLE public.training_journeys
+        ADD CONSTRAINT training_journeys_current_track_check
+        CHECK (current_track IN ('track_a', 'track_b', 'track_c', 'track_d', 'track_e', 'track_f', 'recovery'));
+EXCEPTION WHEN OTHERS THEN
+    NULL;
+END $$;
 
 -- 6. Idempotency Keys Table (Request Deduplication & Protection)
 CREATE TABLE IF NOT EXISTS public.idempotency_keys (

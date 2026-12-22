@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import CharacterCard from "@/components/character-card";
 import CharacterIntakeDialog from "@/components/character-intake-dialog";
 import { CHARACTERS, Character } from "@/lib/characters";
+import {
+  fetchMe,
+  parseHealthProfile,
+  selectOnboardingCharacter as apiSelectOnboardingCharacter,
+} from "@/lib/api";
 
 const UNIVERSE_FILTERS = [
   { key: "all", label: "All Universes" },
@@ -19,6 +24,28 @@ export default function TrainingRoster({ onboarding = false }: { onboarding?: bo
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
   const [selectingCharacter, setSelectingCharacter] = useState(false);
   const [selectionError, setSelectionError] = useState("");
+  const [hasCompletedIntake, setHasCompletedIntake] = useState(false);
+  const [intakeChecked, setIntakeChecked] = useState(onboarding);
+
+  useEffect(() => {
+    if (onboarding) return;
+    let active = true;
+    fetchMe()
+      .then((res) => {
+        if (!active) return;
+        if (res?.status === "ok") {
+          setHasCompletedIntake(parseHealthProfile(res.user).hasCompletedIntake);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIntakeChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [onboarding]);
+
   const visibleCharacters =
     universe === "all"
       ? CHARACTERS
@@ -27,6 +54,7 @@ export default function TrainingRoster({ onboarding = false }: { onboarding?: bo
 
   function startArc() {
     if (!selectedCharacter) return;
+    setHasCompletedIntake(true);
     router.push(`/training/${selectedCharacter.key}`);
   }
 
@@ -35,14 +63,9 @@ export default function TrainingRoster({ onboarding = false }: { onboarding?: bo
     setSelectingCharacter(true);
     setSelectionError("");
     try {
-      const response = await fetch("/api/onboarding", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ characterKey: character.key }),
-      });
-      const result = (await response.json()) as { status?: string; message?: string };
-      if (!response.ok || result.status !== "ok") {
-        throw new Error(result.message || "Your character choice could not be saved.");
+      const result = await apiSelectOnboardingCharacter(character.key);
+      if (!result.ok) {
+        throw new Error(result.message);
       }
       router.replace("/onboarding/tour");
     } catch (error) {
@@ -97,6 +120,8 @@ export default function TrainingRoster({ onboarding = false }: { onboarding?: bo
               onSelect={() => {
                 if (onboarding) {
                   void selectOnboardingCharacter(character);
+                } else if (intakeChecked && hasCompletedIntake) {
+                  router.push(`/training/${character.key}`);
                 } else {
                   setSelectedCharacter(character);
                 }

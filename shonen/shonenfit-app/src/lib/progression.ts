@@ -1,14 +1,24 @@
 /**
- * SHONENFIT // Rank Hierarchy & Progression Engine
- * Ported from progression.py — EXP scaling, grade promotion, fatigue (ACWR).
+ * SHONENFIT // Rank Hierarchy & Progression Constants
+ * Aligned with the authoritative Flask backend (app.py):
+ * - Flat +250 EXP per completed workout
+ * - 24-hour rolling cooldown
+ * - Thresholds: Grade 3 (1,000), Grade 2 (2,500), Grade 1 (5,000), Special Grade (10,000)
  */
 
-export type Grade = "Grade 4" | "Grade 3" | "Grade 2" | "Grade 1" | "Special";
+export type Grade =
+  | "Grade 4"
+  | "Grade 3"
+  | "Grade 2"
+  | "Grade 1"
+  | "Special Grade";
 
 export type Rank = {
   badge: string;
   tag: string;
   name: string;
+  floor?: number;
+  ceil?: number | null;
   desc: string;
   exp: string;
   drills: string;
@@ -23,79 +33,97 @@ export const RANKS: Rank[] = [
     badge: "G4",
     tag: "Grade 4",
     name: "Novice Sorcerer",
-    desc: "Foundation arc — joint integrity, breath mechanics, base conditioning. Drills: 60% volume, 40% load.",
-    exp: "0 — 1,200",
-    drills: "32",
-    time: "~4w",
-    pct: "18%",
-    w: "18%",
+    floor: 0,
+    ceil: 1000,
+    desc: "Foundation arc — joint integrity, breath mechanics, base conditioning. 0 — 1,000 EXP.",
+    exp: "0 — 1,000",
+    drills: "4 sessions",
+    time: "~1w",
+    pct: "20%",
+    w: "20%",
     special: false,
   },
   {
     badge: "G3",
     tag: "Grade 3",
     name: "Field Sorcerer",
-    desc: "Hypertrophy chains, maximal intent sets, introduction of cursed-grip protocols & rotational power.",
-    exp: "1,200 — 4,800",
-    drills: "58",
-    time: "~6w",
-    pct: "42%",
-    w: "42%",
+    floor: 1000,
+    ceil: 2500,
+    desc: "Hypertrophy chains, maximal intent sets, cursed-grip protocols. 1,000 — 2,500 EXP.",
+    exp: "1,000 — 2,500",
+    drills: "6 sessions",
+    time: "~2w",
+    pct: "40%",
+    w: "40%",
     special: false,
   },
   {
     badge: "G2",
     tag: "Grade 2",
-    name: "First-Grade Sorcerer",
-    desc: "Heavy compound loading, weaponized conditioning, breath-capacity expansion. Domain drills unlocked.",
-    exp: "4,800 — 10K",
-    drills: "84",
-    time: "~8w",
-    pct: "64%",
-    w: "64%",
+    name: "Second-Grade Sorcerer",
+    floor: 2500,
+    ceil: 5000,
+    desc: "Heavy compound loading, weaponized conditioning, rotational power. 2,500 — 5,000 EXP.",
+    exp: "2,500 — 5,000",
+    drills: "10 sessions",
+    time: "~3w",
+    pct: "60%",
+    w: "60%",
     special: false,
   },
   {
     badge: "G1",
     tag: "Grade 1",
-    name: "Specialist Sorcerer",
-    desc: "Peak strength, reactive neuro training, full compensation mechanics. Multi-arc fusion allowed.",
-    exp: "10K — 22K",
-    drills: "128",
-    time: "~10w",
-    pct: "84%",
-    w: "84%",
+    name: "First-Grade Sorcerer",
+    floor: 5000,
+    ceil: 10000,
+    desc: "Peak strength, reactive neuro training, full compensation mechanics. 5,000 — 10,000 EXP.",
+    exp: "5,000 — 10,000",
+    drills: "20 sessions",
+    time: "~6w",
+    pct: "80%",
+    w: "80%",
     special: false,
   },
   {
     badge: "SG",
-    tag: "Special",
+    tag: "Special Grade",
     name: "Special Grade Sorcerer",
-    desc: "Mythic-tier conditioning. Sukuna-class density, Goku-class endurance, Toji-class leanness. The peak of the hierarchy.",
-    exp: "22K+",
-    drills: "200+",
-    time: "~14w+",
-    pct: "99%",
-    w: "99%",
+    floor: 10000,
+    ceil: null,
+    desc: "Mythic-tier conditioning at the apex of the hierarchy. 10,000+ EXP.",
+    exp: "10,000+",
+    drills: "40+ sessions",
+    time: "~10w+",
+    pct: "100%",
+    w: "100%",
     special: true,
   },
 ];
 
+export const EXP_PER_WORKOUT = 250;
 export const EXP_TARGETS: Record<Grade, number> = {
-  "Grade 4": 1200,
-  "Grade 3": 4800,
-  "Grade 2": 10000,
-  "Grade 1": 22000,
-  Special: Infinity,
+  "Grade 4": 1000,
+  "Grade 3": 2500,
+  "Grade 2": 5000,
+  "Grade 1": 10000,
+  "Special Grade": Infinity,
 };
 
-export const PERFECT_WEEK_BONUS_G4 = 200;
-export const PERFECT_WEEK_BONUS_G3 = 350;
-export const STREAK_BONUS_PER_WEEK = 10;
-export const WORKOUT_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+export const WORKOUT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export const ROTATION_TRACKS = [
+  "track_a",
+  "track_b",
+  "track_c",
+  "track_d",
+  "track_e",
+  "track_f",
+  "recovery",
+] as const;
 
 export function rankFromExp(exp: number): Grade {
-  if (exp >= EXP_TARGETS["Grade 1"]) return "Special";
+  if (exp >= EXP_TARGETS["Grade 1"]) return "Special Grade";
   if (exp >= EXP_TARGETS["Grade 2"]) return "Grade 1";
   if (exp >= EXP_TARGETS["Grade 3"]) return "Grade 2";
   if (exp >= EXP_TARGETS["Grade 4"]) return "Grade 3";
@@ -103,18 +131,7 @@ export function rankFromExp(exp: number): Grade {
 }
 
 export function nextRankExp(grade: Grade): number {
-  switch (grade) {
-    case "Grade 4":
-      return EXP_TARGETS["Grade 4"];
-    case "Grade 3":
-      return EXP_TARGETS["Grade 3"];
-    case "Grade 2":
-      return EXP_TARGETS["Grade 2"];
-    case "Grade 1":
-      return EXP_TARGETS["Grade 1"];
-    case "Special":
-      return Infinity;
-  }
+  return EXP_TARGETS[grade];
 }
 
 export function prevRankExp(grade: Grade): number {
@@ -127,7 +144,7 @@ export function prevRankExp(grade: Grade): number {
       return EXP_TARGETS["Grade 3"];
     case "Grade 1":
       return EXP_TARGETS["Grade 2"];
-    case "Special":
+    case "Special Grade":
       return EXP_TARGETS["Grade 1"];
   }
 }
@@ -143,7 +160,8 @@ export function rankProgressPct(exp: number): number {
 }
 
 /**
- * Evaluate a workout log attempt. Mirrors progression.process_workout_log.
+ * Local preview helper mirroring Flask's authoritative workout completion rules.
+ * Production writes always go through Flask POST /api/complete-workout.
  */
 export function processWorkoutLog(input: {
   currentExp: number;
@@ -152,10 +170,9 @@ export function processWorkoutLog(input: {
   weeklyCount: number;
   currentStreak: number;
 }) {
-  const { currentExp, currentGrade, lastLoggedIso, weeklyCount, currentStreak } = input;
+  const { currentExp, currentGrade, lastLoggedIso, weeklyCount } = input;
   const now = new Date();
 
-  // 1. TIME-LOCK CHECK — 12h cooldown
   if (lastLoggedIso) {
     const last = new Date(lastLoggedIso);
     const elapsedMs = now.getTime() - last.getTime();
@@ -174,43 +191,21 @@ export function processWorkoutLog(input: {
     }
   }
 
-  // 2. DYNAMIC BASE EXP + STREAK SCALING BASED ON GRADE
-  const isG4 = currentGrade === "Grade 4";
-  const baseExp = isG4 ? 150 : 200;
-  const maxStreakBonus = isG4 ? 50 : 100;
-  const perfectWeekBonus = isG4 ? PERFECT_WEEK_BONUS_G4 : PERFECT_WEEK_BONUS_G3;
-
-  const streakModifier = Math.min(currentStreak * STREAK_BONUS_PER_WEEK, maxStreakBonus);
-  const earnedExp = baseExp + streakModifier;
-
-  const newExp = currentExp + earnedExp;
-  const newWeeklyCount = weeklyCount + 1;
-
-  // 3. PERFECT WEEK BONUS — triggers on 4th workout of the week
-  let triggeredBonus = false;
-  let bonusAmount = 0;
-  if (newWeeklyCount === 4) {
-    bonusAmount = perfectWeekBonus;
-    triggeredBonus = true;
-  }
-  const finalExp = newExp + bonusAmount;
-
-  // 4. RANK PROMOTION
+  const earnedExp = EXP_PER_WORKOUT;
+  const finalExp = currentExp + earnedExp;
   const newGrade = rankFromExp(finalExp);
   const rankUpgraded = newGrade !== currentGrade;
 
   return {
     status: "success" as const,
-    message:
-      `Workout Logged. Claimed +${earnedExp} EXP` +
-      (triggeredBonus ? ` plus a +${bonusAmount} EXP Perfect Week Bonus.` : "."),
+    message: `Workout completed! Claimed +${earnedExp} EXP.`,
     totalExp: finalExp,
     currentGrade: newGrade,
-    weeklyCount: newWeeklyCount,
+    weeklyCount: weeklyCount + 1,
     rankUpgraded,
     earnedExp,
-    bonusAmount,
-    triggeredBonus,
+    bonusAmount: 0,
+    triggeredBonus: false,
     timestampIso: now.toISOString(),
   };
 }
@@ -227,11 +222,6 @@ export type FatigueResult = {
   message: string;
 };
 
-/**
- * Compute ACWR (Acute-to-Chronic Workload Ratio) from a user's recent logs.
- * acute = sum of volume in last 7 days
- * chronic = (sum of volume in last 28 days) / 4
- */
 export function calculateFatigue(logs: { date: string; volume: number }[]): FatigueResult {
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;

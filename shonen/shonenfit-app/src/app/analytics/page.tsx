@@ -22,6 +22,7 @@ import { Activity, ArrowRight, BarChart3, TrendingUp } from "lucide-react";
 import SiteNav from "@/components/site-nav";
 import AuthGate from "@/components/auth-gate";
 import { getCharacter } from "@/lib/characters";
+import { fetchFatigue, fetchLogs, fetchProgression } from "@/lib/api";
 
 type Progression = {
   totalExp: number;
@@ -66,14 +67,14 @@ function AnalyticsInner() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/progression").then((r) => r.json()),
-      fetch("/api/fatigue").then((r) => r.json()),
-      fetch("/api/logs").then((r) => r.json()),
+      fetchProgression(),
+      fetchFatigue(),
+      fetchLogs(),
     ])
       .then(([p, f, l]) => {
-        if (p.status === "ok") setProg(p);
-        if (f.status === "ok") setFatigue(f);
-        if (l.status === "ok") setLogs(l.logs);
+        if (p?.status === "ok") setProg(p);
+        if (f?.status === "ok") setFatigue(f);
+        if (l) setLogs(l);
       })
       .catch(() => {});
   }, []);

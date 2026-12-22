@@ -12,11 +12,24 @@ TRACK_FOCUS = {
     "recovery": "Full Recovery System Rest Arc"
 }
 
+TRACK_ORDER = [
+    "track_a",
+    "track_b",
+    "track_c",
+    "track_d",
+    "track_e",
+    "track_f",
+    "recovery",
+]
+
 PROGRESSION_TRACKS = {
     0: "track_a",
     1: "track_b",
     2: "track_c",
     3: "track_d",
+    4: "track_e",
+    5: "track_f",
+    6: "recovery",
 }
 
 TRACK_NAMES = {
@@ -24,6 +37,9 @@ TRACK_NAMES = {
     "track_b": "Track B",
     "track_c": "Track C",
     "track_d": "Track D",
+    "track_e": "Track E",
+    "track_f": "Track F",
+    "recovery": "Recovery",
 }
 
 
@@ -1106,11 +1122,35 @@ def build_routine_items(exercises, strategy, age, weight, height, medical_condit
     return calculated_routines
 
 
+def get_available_tracks(character_id, strategy="physique"):
+    """Returns all ordered track keys that exist for the given character and mode."""
+    char_key = resolve_character_key({"selectedCharacter": character_id})
+    raw_strategy = str(strategy or "physique").lower().replace("_", "-")
+    mode = "train-like" if "train" in raw_strategy else "physique"
+    char_template = CHARACTER_TEMPLATES.get(char_key, CHARACTER_TEMPLATES.get("toji", {}))
+    if mode not in char_template:
+        mode = "physique" if "physique" in char_template else list(char_template.keys())[0]
+    mode_map = char_template.get(mode, {})
+    ordered = [tk for tk in TRACK_ORDER if tk in mode_map and mode_map[tk]]
+    if not ordered:
+        return ["track_a"]
+    return ordered
+
+
+def get_track_for_count(character_id, strategy, completed_workouts_count):
+    """Cycles through the character's actual available tracks using completed_workouts_count."""
+    available = get_available_tracks(character_id, strategy)
+    track_index = max(0, int(completed_workouts_count or 0)) % len(available)
+    track_key = available[track_index]
+    track_name = TRACK_NAMES.get(track_key, track_key.replace("_", " ").title())
+    return track_index, track_key, track_name
+
+
 def generate_custom_routine(profile_data, completed_workouts_count=None):
     """
     Takes a user profile data dictionary and calculates a personalized,
-    biologically scaled, safety-filtered Shonen training program based on
-    progression count (track_index = completed_workouts_count % 4).
+    biologically scaled, safety-filtered Shonen training program cycling through
+    all tracks available for that character and mode.
     """
     char_key = resolve_character_key(profile_data)
     raw_strategy = str(profile_data.get("strategyGoal", "physique")).lower().replace("_", "-")
@@ -1145,9 +1185,10 @@ def generate_custom_routine(profile_data, completed_workouts_count=None):
         )
         completed_workouts_count = parse_int(raw_count, 0)
 
-    track_index = max(0, int(completed_workouts_count)) % 4
-    track_key = PROGRESSION_TRACKS.get(track_index, "track_a")
-    track_name = TRACK_NAMES.get(track_key, f"Track {chr(65 + track_index)}")
+    track_index, track_key, track_name = get_track_for_count(
+        char_key, strategy, completed_workouts_count
+    )
+    available_tracks = get_available_tracks(char_key, strategy)
 
     char_template = CHARACTER_TEMPLATES.get(char_key, CHARACTER_TEMPLATES.get("toji", {}))
     if strategy not in char_template:
@@ -1204,8 +1245,9 @@ def generate_custom_routine(profile_data, completed_workouts_count=None):
         "core_focus_directive": focus_directive,
         "daily_track": track_key,
         "track_index": track_index,
-        "track_letter": chr(65 + track_index),
+        "track_letter": "R" if track_key == "recovery" else track_key.replace("track_", "").upper(),
         "track_name": track_name,
+        "available_tracks": available_tracks,
         "completed_workouts_count": completed_workouts_count,
         "assigned_workout_routine": final_filtered_routines,
     } 

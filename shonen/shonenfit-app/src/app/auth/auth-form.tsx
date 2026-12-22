@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { signIn } from 'next-auth/react';
 import { ArrowLeft, Check, ChevronRight, Dumbbell, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { getSupabaseSession, isSupabaseConfigured, signInWithGoogle } from '@/lib/supabase';
+import { fetchMe } from '@/lib/api';
 import styles from './auth.module.css';
 
 type AuthMode = 'login' | 'signup';
@@ -17,17 +18,33 @@ export default function AuthForm({ initialMode }: { initialMode: AuthMode }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/auth/google/status', { cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Google sign-in status could not be checked.');
-        return response.json() as Promise<{ configured?: boolean }>;
-      })
-      .then((result) => {
-        if (!cancelled) setGoogleStatus(result.configured ? 'ready' : 'missing');
-      })
-      .catch(() => {
-        if (!cancelled) setGoogleStatus('unavailable');
-      });
+    async function checkAuth() {
+      if (!isSupabaseConfigured()) {
+        if (!cancelled) setGoogleStatus('missing');
+        return;
+      }
+      try {
+        const session = await getSupabaseSession();
+        if (session?.access_token && !cancelled) {
+          const me = await fetchMe();
+          if (me?.status === 'ok' && !cancelled) {
+            const dest = !me.user.profileComplete
+              ? '/auth/profile'
+              : me.user.onboardingComplete
+                ? '/dashboard'
+                : me.user.activeCharacter
+                  ? '/onboarding/tour'
+                  : '/onboarding/character';
+            window.location.replace(dest);
+            return;
+          }
+        }
+        if (!cancelled) setGoogleStatus('ready');
+      } catch {
+        if (!cancelled) setGoogleStatus('ready');
+      }
+    }
+    void checkAuth();
     return () => {
       cancelled = true;
     };
@@ -45,7 +62,7 @@ export default function AuthForm({ initialMode }: { initialMode: AuthMode }) {
     setErrorMessage('');
     setIsSubmitting(true);
     try {
-      await signIn('google', { callbackUrl: '/auth/complete' });
+      await signInWithGoogle('/auth/complete');
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -58,7 +75,7 @@ export default function AuthForm({ initialMode }: { initialMode: AuthMode }) {
 
   const setupMessage =
     googleStatus === 'missing'
-      ? 'Google sign-in needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and NEXTAUTH_SECRET configured on the server.'
+      ? 'Supabase Auth needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY configured in .env.local.'
       : googleStatus === 'unavailable'
         ? 'Google sign-in setup could not be checked. Please try again later.'
         : '';

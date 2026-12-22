@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
+import { fetchMe } from "@/lib/api";
+import { getSupabaseClient } from "@/lib/supabase";
 import styles from "../auth.module.css";
 
 export default function GoogleSessionComplete() {
@@ -10,31 +12,67 @@ export default function GoogleSessionComplete() {
 
   useEffect(() => {
     let cancelled = false;
+    let unsub: (() => void) | undefined;
+
+    async function redirectAfterSession() {
+      // Clean OAuth hash/code params from the URL to prevent replay loops
+      if (typeof window !== "undefined" && (window.location.hash || window.location.search)) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+
+      const me = await fetchMe();
+      if (cancelled) return;
+      if (!me) {
+        throw new Error("Could not load your profile from the backend server.");
+      }
+
+      const destination = !me.user.profileComplete
+        ? "/auth/profile"
+        : me.user.onboardingComplete
+          ? "/dashboard"
+          : me.user.activeCharacter
+            ? "/onboarding/tour"
+            : "/onboarding/character";
+      window.location.replace(destination);
+    }
+
     async function completeSignIn() {
       try {
-        const response = await fetch("/api/auth/google/complete", {
-          method: "POST",
-          cache: "no-store",
-        });
-        const result = (await response.json()) as {
-          status?: string;
-          message?: string;
-          profileComplete?: boolean;
-          onboardingComplete?: boolean;
-          activeCharacter?: string | null;
-        };
-        if (!response.ok || result.status !== "ok") {
-          throw new Error(result.message || "Google sign-in could not be completed.");
+        const client = getSupabaseClient();
+        if (!client) {
+          throw new Error("Supabase Auth is not configured on this app.");
         }
-        if (cancelled) return;
-        const destination = !result.profileComplete
-          ? "/auth/profile"
-          : result.onboardingComplete
-            ? "/dashboard"
-            : result.activeCharacter
-              ? "/onboarding/tour"
-              : "/onboarding/character";
-        window.location.replace(destination);
+
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+
+        if (data.session?.access_token) {
+          await redirectAfterSession();
+          return;
+        }
+
+        // Wait briefly for Supabase OAuth hash/PKCE exchange to settle
+        await new Promise<void>((resolve, reject) => {
+          const timeout = window.setTimeout(() => {
+            reject(new Error("Google sign-in timed out. Please try again."));
+          }, 8000);
+
+          const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+            if (session?.access_token) {
+              window.clearTimeout(timeout);
+              listener.subscription.unsubscribe();
+              resolve();
+            }
+          });
+          unsub = () => {
+            window.clearTimeout(timeout);
+            listener.subscription.unsubscribe();
+          };
+        });
+
+        if (!cancelled) {
+          await redirectAfterSession();
+        }
       } catch (error) {
         if (!cancelled) {
           setErrorMessage(
@@ -47,6 +85,7 @@ export default function GoogleSessionComplete() {
     void completeSignIn();
     return () => {
       cancelled = true;
+      unsub?.();
     };
   }, []);
 
