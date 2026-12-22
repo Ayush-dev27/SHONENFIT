@@ -4,11 +4,13 @@ import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Check, ChevronRight, Dumbbell, Flame, ImagePlus, Lock, LoaderCircle, Trophy, Upload } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Dumbbell, Flame, HeartPulse, ImagePlus, Lock, LoaderCircle, Trophy, Upload } from "lucide-react";
 import SiteNav from "@/components/site-nav";
 import CharacterStage from "@/components/character-stage";
-import { getCharacter, parseExercise, RoutineMode, TrackKey, TRACK_FOCUS, TRACK_LABEL } from "@/lib/characters";
-import { WORKOUT_COOLDOWN_MS } from "@/lib/progression";
+import CharacterIntakeDialog from "@/components/character-intake-dialog";
+import { getCharacter, getTrackFocus, parseExercise, RoutineMode, TrackKey, TRACK_LABEL } from "@/lib/characters";
+import { Grade, ROTATION_TRACKS, WORKOUT_COOLDOWN_MS } from "@/lib/progression";
+import { ApiUser, completeWorkout, fetchJourneys, fetchLogs, fetchMe, parseHealthProfile } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -81,6 +83,9 @@ export default function CharacterTrainingPage({ params }: Props) {
   const [fitCheckError, setFitCheckError] = useState("");
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [lastLoggedIso, setLastLoggedIso] = useState<string | null>(null);
+  const [currentGrade, setCurrentGrade] = useState<Grade>("Grade 4");
+  const [meUser, setMeUser] = useState<ApiUser | null>(null);
+  const [showIntakeEdit, setShowIntakeEdit] = useState(false);
   const [previousFitCheck, setPreviousFitCheck] = useState<FitCheck | null>(null);
   const [eligibilityLoaded, setEligibilityLoaded] = useState(false);
   const [clock, setClock] = useState(0);
@@ -88,17 +93,26 @@ export default function CharacterTrainingPage({ params }: Props) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch("/api/me", { cache: "no-store" }).then((response) =>
-        response.ok ? response.json() : null,
-      ),
-      fetch(`/api/logs?character=${encodeURIComponent(characterKey)}`, { cache: "no-store" }).then((response) =>
-        response.ok ? response.json() : null,
-      ),
+      fetchMe(),
+      fetchLogs(characterKey),
+      fetchJourneys(),
     ])
-      .then(([meData, logsData]) => {
+      .then(([meData, logsData, journeys]) => {
         if (!active) return;
+        setMeUser(meData?.user ?? null);
         setLastLoggedIso(meData?.user?.lastLoggedIso ?? null);
-        const previous = (logsData?.logs as FitCheck[] | undefined)?.find(
+        if (meData?.user?.grade) {
+          setCurrentGrade(meData.user.grade);
+        }
+        const matchedJourney = journeys.find(
+          (j) => j.characterId === characterKey && j.mode === mode,
+        );
+        if (matchedJourney) {
+          setTrack(matchedJourney.currentTrack);
+        } else {
+          setTrack("track_a");
+        }
+        const previous = logsData.find(
           (log) => log.characterKey === characterKey && log.fitCheckPhoto,
         );
         setPreviousFitCheck(previous ?? null);
@@ -115,7 +129,7 @@ export default function CharacterTrainingPage({ params }: Props) {
     return () => {
       active = false;
     };
-  }, [characterKey]);
+  }, [characterKey, mode]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -151,10 +165,11 @@ export default function CharacterTrainingPage({ params }: Props) {
   const availableTracks: { key: TrackKey; label: string; focus: string }[] = useMemo(() => {
     if (!character) return [];
     const map = mode === "physique" ? character.physique : character.trainLike;
-    return (Object.keys(map) as TrackKey[]).map((k) => ({
+    const orderedKeys = ROTATION_TRACKS.filter((k) => Boolean(map[k]?.length));
+    return orderedKeys.map((k) => ({
       key: k,
       label: TRACK_LABEL[k],
-      focus: TRACK_FOCUS[k],
+      focus: getTrackFocus(character, mode, k),
     }));
   }, [character, mode]);
 
@@ -176,50 +191,58 @@ export default function CharacterTrainingPage({ params }: Props) {
   }
 
   async function logWorkout() {
-    if (!fitCheckPhoto) {
-      setFitCheckError("Choose a fit-check photo before logging this session.");
-      return;
-    }
     setSubmitting(true);
+    setFitCheckError("");
     setLogged(null);
     try {
-      const res = await fetch("/api/workout/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          character: characterKey,
-          track,
-          mode,
-          exercisesCompleted: exercises.length,
-          weightPerSet: 20,
-          fitCheckPhoto,
-        }),
+      const result = await completeWorkout({
+        character: characterKey,
+        track,
+        mode,
+        setsCompleted: Math.max(1, exercises.length),
+        previousGrade: currentGrade,
       });
-      const data = await res.json();
-      if (data.status === "ok") {
-        const loggedAt = data.lastLoggedIso || new Date().toISOString();
-        setLastLoggedIso(loggedAt);
+      if (result.status === "ok") {
+        setLastLoggedIso(result.lastLoggedIso);
+        setCurrentGrade(result.currentGrade);
+        setTrack(result.newTrack);
         setClock(Date.now());
-        setPreviousFitCheck({
-          characterKey,
-          fitCheckPhoto,
-          logDate: loggedAt,
-        });
+        if (fitCheckPhoto) {
+          setPreviousFitCheck({
+            characterKey,
+            fitCheckPhoto,
+            logDate: result.lastLoggedIso,
+          });
+        }
         setShowFitCheck(false);
         setLogged({
           ok: true,
-          message: data.message,
-          rankUpgraded: data.rankUpgraded,
-          earnedExp: data.earnedExp,
-          totalExp: data.totalExp,
-          currentGrade: data.currentGrade,
+          message: result.message,
+          rankUpgraded: result.rankUpgraded,
+          earnedExp: result.earnedExp,
+          totalExp: result.totalExp,
+          currentGrade: result.currentGrade,
+        });
+      } else if (result.status === "locked") {
+        const lockedAt = new Date(Date.now() - (WORKOUT_COOLDOWN_MS - result.cooldownMs)).toISOString();
+        setLastLoggedIso(lockedAt);
+        setClock(Date.now());
+        setShowFitCheck(false);
+        setLogged({
+          ok: false,
+          message: result.message,
+          totalExp: result.totalExp,
+          currentGrade: result.currentGrade,
         });
       } else {
-        setFitCheckError(data.message || "Log failed.");
-        if (data.lastLoggedIso) setLastLoggedIso(data.lastLoggedIso);
+        setFitCheckError(
+          result.code === 401
+            ? "Log in to save your session."
+            : result.message || "Log failed.",
+        );
       }
     } catch {
-      setFitCheckError("Couldn't reach the server. Your photo is still here; try again.");
+      setFitCheckError("Couldn't reach the backend server. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -402,6 +425,32 @@ export default function CharacterTrainingPage({ params }: Props) {
               TALK TO {character.name.split(" ")[0].toUpperCase()}
               <ChevronRight size={14} />
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setShowIntakeEdit(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                width: "100%",
+                marginTop: 10,
+                padding: "10px 14px",
+                background: "transparent",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 6,
+                color: "var(--text-secondary)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 10,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                cursor: "pointer",
+              }}
+            >
+              <HeartPulse size={13} />
+              Update health / injury info
+            </button>
           </div>
 
           {/* RIGHT: routine viewer */}
@@ -442,35 +491,86 @@ export default function CharacterTrainingPage({ params }: Props) {
               </div>
             </div>
 
-            <div className="track-selector">
-              {availableTracks.map((t) => (
-                <button
-                  key={t.key}
-                  className={`track-tab${track === t.key ? " active" : ""}`}
-                  onClick={() => setTrack(t.key)}
-                  type="button"
-                  title={t.focus}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            {(() => {
+              const currentIdx = Math.max(
+                0,
+                availableTracks.findIndex((t) => t.key === track),
+              );
+              const totalDays = availableTracks.length;
+              return (
+                <>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 10,
+                      marginBottom: 14,
+                      padding: "12px 16px",
+                      background: "rgba(7, 8, 11, 0.55)",
+                      border: `1px solid ${character.accent}55`,
+                      borderLeft: `3px solid ${character.accent}`,
+                      borderRadius: 6,
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 10,
+                          letterSpacing: "0.18em",
+                          textTransform: "uppercase",
+                          color: character.accent,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {cooldownActive ? "NEXT MISSION" : "TODAY'S MISSION"} · DAY {currentIdx + 1} OF {totalDays}
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 12,
+                          letterSpacing: "0.08em",
+                          color: "var(--text-primary)",
+                          marginTop: 4,
+                        }}
+                      >
+                        <strong>{TRACK_LABEL[track].toUpperCase()}</strong> · {getTrackFocus(character, mode, track)}
+                      </div>
+                    </div>
 
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
-                letterSpacing: "0.1em",
-                color: "var(--text-secondary)",
-                marginBottom: 14,
-                padding: "10px 14px",
-                background: "rgba(7, 8, 11, 0.4)",
-                borderLeft: `2px solid ${character.accent}`,
-                borderRadius: 3,
-              }}
-            >
-              <strong style={{ color: character.accent }}>{TRACK_LABEL[track]}</strong> · {TRACK_FOCUS[track]}
-            </div>
+                    <div
+                      aria-label={`Cycle progress: Day ${currentIdx + 1} of ${totalDays}`}
+                      style={{ display: "flex", alignItems: "center", gap: 6 }}
+                    >
+                      {availableTracks.map((t, idx) => {
+                        const isDone = idx < currentIdx;
+                        const isCurrent = idx === currentIdx;
+                        return (
+                          <span
+                            key={t.key}
+                            title={`${t.label}: ${t.focus}${isDone ? " (completed)" : isCurrent ? " (current)" : " (locked)"}`}
+                            style={{
+                              width: isCurrent ? 22 : 8,
+                              height: 8,
+                              borderRadius: 999,
+                              background: isCurrent
+                                ? character.accent
+                                : isDone
+                                  ? "var(--emerald, #21d4a8)"
+                                  : "rgba(255,255,255,0.14)",
+                              boxShadow: isCurrent ? `0 0 10px ${character.glow}` : "none",
+                              transition: "all 0.25s ease",
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             <div className="exercise-list">
               <AnimatePresence mode="popLayout">
@@ -522,7 +622,7 @@ export default function CharacterTrainingPage({ params }: Props) {
               ) : (
                 <>
                   <Flame size={16} />
-                  LOG {track.toUpperCase()} SESSION · FIT CHECK REQUIRED
+                  LOG {TRACK_LABEL[track].toUpperCase()} SESSION · +250 EXP
                   <ChevronRight size={14} />
                 </>
               )}
@@ -597,9 +697,9 @@ export default function CharacterTrainingPage({ params }: Props) {
       >
         <DialogContent className="fit-check-dialog">
           <DialogHeader className="fit-check-header">
-            <DialogTitle>Fit Check</DialogTitle>
+            <DialogTitle>Log Session · Fit Check (Optional)</DialogTitle>
             <DialogDescription>
-              Add a photo to this session so you can compare your progress over time.
+              Optionally attach a progress photo, or confirm right away to claim +250 EXP and rotate to the next track.
             </DialogDescription>
           </DialogHeader>
 
@@ -664,7 +764,7 @@ export default function CharacterTrainingPage({ params }: Props) {
             <button
               className="fit-check-submit"
               type="button"
-              disabled={!fitCheckPhoto || preparingPhoto || submitting}
+              disabled={preparingPhoto || submitting}
               onClick={logWorkout}
               style={{ background: character.accent }}
             >
@@ -681,6 +781,25 @@ export default function CharacterTrainingPage({ params }: Props) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {showIntakeEdit && (
+        <CharacterIntakeDialog
+          character={character}
+          mode="edit"
+          initialAnswers={parseHealthProfile(meUser)}
+          onOpenChange={(open) => {
+            if (!open) setShowIntakeEdit(false);
+          }}
+          onComplete={() => {
+            setShowIntakeEdit(false);
+            fetchMe()
+              .then((res) => {
+                if (res?.status === "ok") setMeUser(res.user);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </main>
   );
 }

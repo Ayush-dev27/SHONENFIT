@@ -3,31 +3,30 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
+import { fetchMe } from "@/lib/api";
 
 /**
- * Wraps a page that requires auth. If the user isn't logged in,
- * shows an access gate with login/signup CTAs instead of children.
+ * Wraps a page that requires auth. Verifies Supabase session against Flask GET /api/profile.
  */
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"loading" | "ok" | "gate">("loading");
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+    fetchMe()
       .then((data) => {
         if (cancelled) return;
-        if (data?.status !== "ok") {
+        if (!data || data.status !== "ok") {
           setState("gate");
           return;
         }
-        if (data.user?.profileComplete === false) {
+        if (!data.user.profileComplete) {
           window.location.replace("/auth/profile");
           return;
         }
-        if (!data.user?.onboardingComplete) {
+        if (!data.user.onboardingComplete) {
           window.location.replace(
-            data.user?.activeCharacter ? "/onboarding/tour" : "/onboarding/character",
+            data.user.activeCharacter ? "/onboarding/tour" : "/onboarding/character",
           );
           return;
         }

@@ -3,23 +3,27 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, ArrowRight, Award, Calendar, Flame, Gift, LockKeyhole, TrendingUp, Trophy } from "lucide-react";
+import { Activity, ArrowRight, Award, Calendar, Flame, Gift, HeartPulse, LockKeyhole, TrendingUp, Trophy } from "lucide-react";
 import SiteNav from "@/components/site-nav";
 import AuthGate from "@/components/auth-gate";
 import ExpBar from "@/components/exp-bar";
 import FatigueMeter from "@/components/fatigue-meter";
+import CharacterIntakeDialog from "@/components/character-intake-dialog";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getCharacter } from "@/lib/characters";
+import { fetchFatigue, fetchLogs, fetchMe, fetchProgression, parseHealthProfile } from "@/lib/api";
 
 type Me = {
   username: string;
   age: number;
   weight: number;
   height: number;
+  medicalHistory: string;
+  specialPreferences: string;
   totalExp: number;
   weeklyCount: number;
   currentStreak: number;
@@ -52,6 +56,7 @@ type Log = {
   characterKey: string;
   trackKey: string;
   mode: string;
+  setsCompleted?: number;
   exercisesCompleted: number;
   volume: number;
   expEarned: number;
@@ -78,19 +83,20 @@ function DashboardInner() {
   const [fatigue, setFatigue] = useState<Fatigue | null>(null);
   const [logs, setLogs] = useState<Log[]>([]);
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
+  const [showIntakeEdit, setShowIntakeEdit] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/me").then((r) => r.json()),
-      fetch("/api/progression").then((r) => r.json()),
-      fetch("/api/fatigue").then((r) => r.json()),
-      fetch("/api/logs").then((r) => r.json()),
+      fetchMe(),
+      fetchProgression(),
+      fetchFatigue(),
+      fetchLogs(),
     ])
       .then(([meD, progD, fatD, logsD]) => {
-        if (meD.status === "ok") setMe(meD.user);
-        if (progD.status === "ok") setProg(progD);
-        if (fatD.status === "ok") setFatigue(fatD);
-        if (logsD.status === "ok") setLogs(logsD.logs.slice(0, 6));
+        if (meD?.status === "ok") setMe(meD.user);
+        if (progD?.status === "ok") setProg(progD);
+        if (fatD?.status === "ok") setFatigue(fatD);
+        if (logsD) setLogs(logsD.slice(0, 6));
       })
       .catch(() => {});
   }, []);
@@ -167,7 +173,7 @@ function DashboardInner() {
               <Flame size={12} /> STREAK & WEEKLY
             </div>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 56, lineHeight: 1, marginTop: 6 }}>
-              {me.currentStreak}<span style={{ color: "var(--crimson)" }}>w</span>
+              {me.currentStreak}<span style={{ color: "var(--crimson)" }}>d</span>
             </div>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.15em", color: "var(--text-secondary)", marginTop: 8 }}>
               CURRENT STREAK
@@ -217,6 +223,29 @@ function DashboardInner() {
                 <div className="l">Active Arc</div>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowIntakeEdit(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                marginTop: 14,
+                padding: "7px 10px",
+                background: "transparent",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 5,
+                color: "var(--text-secondary)",
+                fontFamily: "var(--font-mono)",
+                fontSize: 9,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                cursor: "pointer",
+              }}
+            >
+              <HeartPulse size={11} />
+              Update health / injury info
+            </button>
           </motion.div>
         </div>
 
@@ -298,7 +327,8 @@ function DashboardInner() {
                       <div className="what">
                         <div className="name">{c?.name ?? l.characterKey}</div>
                         <div className="meta">
-                          {l.trackKey.toUpperCase()} · {l.mode.toUpperCase()} · {l.exercisesCompleted} DRILLS · {l.volume.toLocaleString()} KG
+                          {l.mode.toUpperCase()} · {l.setsCompleted ?? l.exercisesCompleted} SETS
+                          {l.volume > 0 ? ` · ${l.volume.toLocaleString()} KG` : ""}
                         </div>
                       </div>
                       <div className="exp">+{l.expEarned}</div>
@@ -455,6 +485,25 @@ function DashboardInner() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {showIntakeEdit && (active || getCharacter("toji")) && (
+        <CharacterIntakeDialog
+          character={active || getCharacter("toji")!}
+          mode="edit"
+          initialAnswers={parseHealthProfile(me)}
+          onOpenChange={(open) => {
+            if (!open) setShowIntakeEdit(false);
+          }}
+          onComplete={() => {
+            setShowIntakeEdit(false);
+            fetchMe()
+              .then((res) => {
+                if (res?.status === "ok") setMe(res.user);
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </main>
   );
 }

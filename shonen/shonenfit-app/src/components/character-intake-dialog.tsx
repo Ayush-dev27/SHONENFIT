@@ -11,18 +11,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Character } from "@/lib/characters";
+import { fetchMe, saveTrainingProfile } from "@/lib/api";
 
-type Props = {
-  character: Character;
-  onOpenChange: (open: boolean) => void;
-  onComplete: () => void;
-};
-
-type IntakeAnswers = {
+export type IntakeAnswers = {
   medicalHistory: string;
   injuries: string;
   goal: string;
-  trainingDays: string;
+};
+
+type Props = {
+  character: Character;
+  mode?: "create" | "edit";
+  initialAnswers?: Partial<IntakeAnswers>;
+  onOpenChange: (open: boolean) => void;
+  onComplete: (saved: IntakeAnswers) => void;
 };
 
 type Question = {
@@ -52,32 +54,33 @@ const QUESTIONS: Question[] = [
     kind: "choice",
     choices: ["Strength", "Physique / appearance", "Both strength and physique", "General fitness"],
   },
-  {
-    key: "trainingDays",
-    prompt: "How many days a week can you realistically train?",
-    kind: "choice",
-    choices: ["2–3 days", "4 days", "5 or more days"],
-  },
 ];
 
 const EMPTY_ANSWERS: IntakeAnswers = {
   medicalHistory: "",
   injuries: "",
   goal: "",
-  trainingDays: "",
 };
 
 export default function CharacterIntakeDialog({
   character,
+  mode = "create",
+  initialAnswers,
   onOpenChange,
   onComplete,
 }: Props) {
+  const isEdit = mode === "edit";
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<IntakeAnswers>(EMPTY_ANSWERS);
+  const [answers, setAnswers] = useState<IntakeAnswers>({
+    ...EMPTY_ANSWERS,
+    ...initialAnswers,
+  });
   const [messages, setMessages] = useState<{ role: "character" | "user"; text: string }[]>([
     {
       role: "character",
-      text: `Before we start the ${character.name.split(" ")[0]} arc, I need to know how to keep this training suited to you.`,
+      text: isEdit
+        ? "Let's update your health, injury, and training goal details so your protocol stays safe."
+        : `Before we start the ${character.name.split(" ")[0]} arc, I need to know how to keep this training suited to you.`,
     },
     { role: "character", text: QUESTIONS[0].prompt },
   ]);
@@ -87,10 +90,9 @@ export default function CharacterIntakeDialog({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/me", { cache: "no-store" })
-      .then((response) => response.ok)
-      .then((isAuthenticated) => {
-        if (active) setAuthenticated(isAuthenticated);
+    fetchMe()
+      .then((res) => {
+        if (active) setAuthenticated(Boolean(res && res.status === "ok"));
       })
       .catch(() => {
         if (active) setAuthenticated(false);
@@ -108,7 +110,14 @@ export default function CharacterIntakeDialog({
   async function continueIntake() {
     if (!canContinue || saving) return;
 
-    const updatedMessages = [...messages, { role: "user" as const, text: answer.trim() }];
+    const trimmed = answer.trim();
+    const updatedAnswers: IntakeAnswers = {
+      ...answers,
+      [question.key]: trimmed,
+    };
+    setAnswers(updatedAnswers);
+
+    const updatedMessages = [...messages, { role: "user" as const, text: trimmed }];
     if (!isLastQuestion) {
       const nextQuestion = QUESTIONS[step + 1];
       setMessages([...updatedMessages, { role: "character", text: nextQuestion.prompt }]);
@@ -121,26 +130,23 @@ export default function CharacterIntakeDialog({
       ...updatedMessages,
       {
         role: "character",
-        text: "Got it. I’ll keep those details in mind as you train. Let’s begin your arc.",
+        text: isEdit
+          ? "Updated. I’ll keep your latest health and injury details in mind."
+          : "Got it. I’ll keep those details in mind as you train. Let’s begin your arc.",
       },
     ]);
     setSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/training-profile", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          characterKey: character.key,
-          ...answers,
-        }),
+      const result = await saveTrainingProfile({
+        characterKey: character.key,
+        ...updatedAnswers,
       });
-      const data = await response.json();
-      if (!response.ok || data.status !== "ok") {
-        setError(data.message || "Could not save your training profile.");
+      if (!result.ok) {
+        setError(result.message);
         return;
       }
-      onComplete();
+      onComplete(updatedAnswers);
     } catch {
       setError("Could not reach the server. Your answers are still here; try again.");
     } finally {
@@ -163,7 +169,7 @@ export default function CharacterIntakeDialog({
           <div>
             <DialogTitle className="intake-title">{character.name}</DialogTitle>
             <DialogDescription id="intake-description" className="intake-status">
-              PRE-ARC CHECK-IN · QUESTION {step + 1} OF {QUESTIONS.length}
+              {isEdit ? "UPDATE HEALTH / INJURY INFO" : "PRE-ARC CHECK-IN"} · QUESTION {step + 1} OF {QUESTIONS.length}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -272,7 +278,7 @@ export default function CharacterIntakeDialog({
                 </>
               ) : isLastQuestion ? (
                 <>
-                  SAVE & START ARC <ArrowRight size={14} />
+                  {isEdit ? "SAVE UPDATES" : "SAVE & START ARC"} <ArrowRight size={14} />
                 </>
               ) : (
                 <>

@@ -16,6 +16,7 @@ import {
   SkipForward,
 } from "lucide-react";
 import { getCharacter } from "@/lib/characters";
+import { fetchMe, setLocalOnboardingDone } from "@/lib/api";
 import styles from "../onboarding.module.css";
 
 const TOUR_STEPS = [
@@ -70,6 +71,7 @@ const TOUR_STEPS = [
 ];
 
 type OnboardingUser = {
+  id: string;
   profileComplete?: boolean;
   onboardingComplete?: boolean;
   activeCharacter?: string | null;
@@ -83,24 +85,14 @@ export default function OnboardingTourPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) {
-          window.location.replace("/auth");
-          return null;
-        }
-        return response.json() as Promise<{
-          status?: string;
-          user?: OnboardingUser;
-        }>;
-      })
+    fetchMe()
       .then((result) => {
-        if (cancelled || !result) return;
-        if (result.status !== "ok") {
+        if (cancelled) return;
+        if (!result || result.status !== "ok") {
           window.location.replace("/auth");
           return;
         }
-        if (!result.user?.profileComplete) {
+        if (!result.user.profileComplete) {
           window.location.replace("/auth/profile");
           return;
         }
@@ -127,14 +119,8 @@ export default function OnboardingTourPage() {
     setIsFinishing(true);
     setErrorMessage("");
     try {
-      const response = await fetch("/api/onboarding", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ complete: true }),
-      });
-      const result = (await response.json()) as { status?: string; message?: string };
-      if (!response.ok || result.status !== "ok") {
-        throw new Error(result.message || "Your welcome tour could not be saved.");
+      if (user?.id) {
+        setLocalOnboardingDone(user.id);
       }
       window.location.replace("/dashboard");
     } catch (error) {
